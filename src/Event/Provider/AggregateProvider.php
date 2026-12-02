@@ -19,6 +19,7 @@ final class AggregateProvider implements ProviderInterface
     public function __construct(array $providers)
     {
         foreach ($providers as $provider) {
+            /** @psalm-suppress DocblockTypeContradiction Runtime guard for untyped callers */
             if (!$provider instanceof ProviderInterface) {
                 throw new \InvalidArgumentException('Providers must implement CalendR\\Event\\ProviderInterface');
             }

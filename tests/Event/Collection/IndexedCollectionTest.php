@@ -106,7 +106,7 @@ final class IndexedCollectionTest extends TestCase
 
     public function testIterationIsIndexed(): void
     {
-        $indexFunction = function (\DateTimeInterface $dateTime): string {
+        $indexFunction = static function (\DateTimeInterface $dateTime): string {
             return 'i-'.$dateTime->format('W');
         };
 

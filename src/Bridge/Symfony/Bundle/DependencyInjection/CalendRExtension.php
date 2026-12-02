@@ -26,7 +26,7 @@ final class CalendRExtension extends Extension
         $loader->load('services.php');
 
         $defaultFirstWeekday = $config['periods']['default_first_weekday'];
-        if (!($defaultFirstWeekday instanceof DayOfWeek)) {
+        if (!$defaultFirstWeekday instanceof DayOfWeek) {
             $defaultFirstWeekday = DayOfWeek::from($defaultFirstWeekday); // @codeCoverageIgnore
         }
 
