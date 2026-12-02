@@ -37,7 +37,7 @@
         "symfony/twig-bundle": ">=4.4,<9.0",
         "symfony/var-dumper": ">=4.4,<9.0",
         "twig/twig": "^3.3.2",
-        "vimeo/psalm": "^6.13@dev"
+        "vimeo/psalm": "^7.0"
     },
     "autoload": {
         "psr-4": {

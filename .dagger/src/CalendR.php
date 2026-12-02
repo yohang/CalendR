@@ -17,7 +17,7 @@ use function Dagger\dag;
 #[Doc('A generated module for CalendR functions')]
 class CalendR
 {
-    private const PHP_VERSIONS = ['8.2', '8.3', '8.4', '8.5'];
+    private const PHP_VERSIONS = ['8.2', '8.3', '8.4', '8.5', '8.6'];
 
     #[DaggerFunction]
     #[Doc('Build test environnment')]
@@ -39,7 +39,9 @@ class CalendR
             ->container()
             ->from('php:'.$phpVersion)
             ->withFile('/usr/local/bin/install-php-extensions', $installPhpExtensions, 0755)
-            ->withExec(['install-php-extensions', 'zip', 'opcache', 'pcov'])
+            // No PECL Xdebug release supports PHP 8.6 yet: build it from source
+            ->withExec(['install-php-extensions', 'zip', 'opcache', 'mbstring', version_compare($phpVersion, '8.6', '>=') ? 'xdebug/xdebug@master' : 'xdebug'])
+            ->withEnvVariable('XDEBUG_MODE', 'coverage')
             ->withFile('/usr/bin/composer', $composer->file('/usr/bin/composer'))
             ->withWorkdir('/app')
             ->withFile('composer.json', $source->file('composer.json'))
