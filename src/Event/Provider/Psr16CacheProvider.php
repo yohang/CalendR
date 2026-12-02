@@ -10,16 +10,17 @@ use Psr\SimpleCache\CacheInterface;
 final readonly class Psr16CacheProvider implements ProviderInterface
 {
     public function __construct(
-        protected CacheInterface $cache,
-        protected ProviderInterface $provider,
-        protected int $lifetime,
-        protected ?string $namespace = null,
+        private CacheInterface $cache,
+        private ProviderInterface $provider,
+        private int $lifetime,
+        private ?string $namespace = null,
     ) {
     }
 
     #[\Override]
     public function getEvents(\DateTimeInterface $begin, \DateTimeInterface $end, array $options = []): array
     {
+        /** @psalm-suppress WeakHash Not used for security, only to build a cache key */
         $cacheKey = md5(serialize([$begin, $end, $options]));
 
         if (null !== $this->namespace) {

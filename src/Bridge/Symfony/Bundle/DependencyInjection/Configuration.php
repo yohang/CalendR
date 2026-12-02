@@ -23,6 +23,8 @@ final class Configuration implements ConfigurationInterface
                     ->children()
                         ->enumNode('default_first_weekday');
 
+        // EnumNodeDefinition::enumFqcn() is only available since Symfony 6.3
+        /** @psalm-suppress RedundantCondition */
         if (method_exists($enumNode, 'enumFqcn')) {
             $enumNode
                 ->enumFqcn(DayOfWeek::class)
@@ -30,7 +32,7 @@ final class Configuration implements ConfigurationInterface
         } else {
             // @codeCoverageIgnoreStart
             $enumNode
-                ->values(array_map(fn (DayOfWeek $dayOfWeek) => $dayOfWeek->value, DayOfWeek::cases()))
+                ->values(array_map(static fn (DayOfWeek $dayOfWeek) => $dayOfWeek->value, DayOfWeek::cases()))
                 ->defaultValue(DayOfWeek::MONDAY->value)
                 ->validate()
                     ->ifNotInArray(array_map(static fn (DayOfWeek $d) => $d->value, DayOfWeek::cases()))

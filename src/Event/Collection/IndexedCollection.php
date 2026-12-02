@@ -19,12 +19,12 @@ final class IndexedCollection implements CollectionInterface, \IteratorAggregate
     /**
      * @var array<string, list<EventInterface>>
      */
-    protected array $events = [];
+    private array $events = [];
 
     /**
      * Event count.
      */
-    protected int $count = 0;
+    private int $count = 0;
 
     /**
      * The function used to index events.
@@ -39,7 +39,7 @@ final class IndexedCollection implements CollectionInterface, \IteratorAggregate
      *
      * @var callable(\DateTimeInterface):string
      */
-    protected $indexFunction;
+    private $indexFunction;
 
     /**
      * @param list<EventInterface>                     $events

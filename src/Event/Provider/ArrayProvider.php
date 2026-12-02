@@ -12,9 +12,9 @@ use CalendR\Event\EventInterface;
 final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Countable
 {
     /**
-     * @var EventInterface[]
+     * @var list<EventInterface>
      */
-    protected array $events = [];
+    private array $events = [];
 
     #[\Override]
     public function getEvents(\DateTimeInterface $begin, \DateTimeInterface $end, array $options = []): array
@@ -35,7 +35,7 @@ final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Cou
     }
 
     /**
-     * @return EventInterface[]
+     * @return list<EventInterface>
      */
     public function all(): array
     {

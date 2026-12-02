@@ -210,7 +210,7 @@ final class MonthTest extends TestCase
         \DateTimeImmutable $eventBegin,
         \DateTimeImmutable $eventEnd,
         bool $expected,
-    ) {
+    ): void {
         $month = new Month(new \DateTimeImmutable($month));
         $this->assertSame($expected, $month->containsEvent(new Event($eventBegin, $eventEnd)));
     }

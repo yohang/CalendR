@@ -20,7 +20,7 @@ final class ArrayCollection implements CollectionInterface, \IteratorAggregate
      * @param list<EventInterface> $events
      */
     public function __construct(
-        protected array $events = [],
+        private array $events = [],
     ) {
     }
 
