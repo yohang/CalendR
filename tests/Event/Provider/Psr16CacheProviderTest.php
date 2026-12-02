@@ -40,13 +40,13 @@ final class Psr16CacheProviderTest extends TestCase
         $this->cache
             ->expects($this->once())
             ->method('has')
-            ->with(hash('xxh128', serialize([$begin, $end, []])))
+            ->with(md5(serialize([$begin, $end, []])))
             ->willReturn(false);
 
         $this->cache
             ->expects($this->once())
             ->method('set')
-            ->with(hash('xxh128', serialize([$begin, $end, []])), $events, 3600)
+            ->with(md5(serialize([$begin, $end, []])), $events, 3600)
             ->willReturn(true);
 
         $this->provider
@@ -72,13 +72,13 @@ final class Psr16CacheProviderTest extends TestCase
         $this->cache
             ->expects($this->once())
             ->method('has')
-            ->with(hash('xxh128', serialize([$begin, $end, []])))
+            ->with(md5(serialize([$begin, $end, []])))
             ->willReturn(true);
 
         $this->cache
             ->expects($this->once())
             ->method('get')
-            ->with(hash('xxh128', serialize([$begin, $end, []])))
+            ->with(md5(serialize([$begin, $end, []])))
             ->willReturn($events);
 
         $this->provider->expects($this->never())->method('getEvents');
@@ -97,13 +97,13 @@ final class Psr16CacheProviderTest extends TestCase
         $this->cache
             ->expects($this->once())
             ->method('has')
-            ->with('ns.'.hash('xxh128', serialize([$begin, $end, []])))
+            ->with('ns.'.md5(serialize([$begin, $end, []])))
             ->willReturn(true);
 
         $this->cache
             ->expects($this->once())
             ->method('get')
-            ->with('ns.'.hash('xxh128', serialize([$begin, $end, []])))
+            ->with('ns.'.md5(serialize([$begin, $end, []])))
             ->willReturn([]);
 
         $this->object->getEvents($begin, $end);
@@ -126,13 +126,13 @@ final class Psr16CacheProviderTest extends TestCase
         $this->cache
             ->expects($this->once())
             ->method('has')
-            ->with('ns.'.hash('xxh128', serialize([$begin, $end, []])))
+            ->with('ns.'.md5(serialize([$begin, $end, []])))
             ->willReturn(false);
 
         $this->cache
             ->expects($this->once())
             ->method('set')
-            ->with('ns.'.hash('xxh128', serialize([$begin, $end, []])), [], 3600)
+            ->with('ns.'.md5(serialize([$begin, $end, []])), [], 3600)
             ->willReturn(true);
 
         $this->object->getEvents($begin, $end);
