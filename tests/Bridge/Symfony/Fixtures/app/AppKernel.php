@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Calendar\ShiftQueries;
 use App\Controller\ShowCalendar;
 use App\Repository\EventRepository;
 use CalendR\Bridge\Symfony\Bundle\CalendRBundle;
@@ -10,8 +11,10 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\HttpKernel\Log\Logger;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
@@ -75,6 +78,14 @@ final class AppKernel extends Kernel
             ->setPublic(true)
             ->setAutoconfigured(true)
             ->setAutowired(true);
+
+        $container
+            ->setDefinition(ShiftQueries::class, new Definition(ShiftQueries::class))
+            ->setAutowired(true);
+
+        // Like the "App\\: resource: '../src/'" line of the default services.yaml.
+        (new PhpFileLoader($container, new FileLocator(__DIR__)))
+            ->registerClasses((new Definition())->setAutoconfigured(true), 'App\\Entity\\', '../Entity/*');
     }
 
     private function configureRoutes(RoutingConfigurator $routes): void

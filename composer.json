@@ -26,6 +26,7 @@
         "phpspec/prophecy-phpunit": "^2.3.0",
         "phpunit/phpunit": "^11.5.44",
         "psr/cache": "^1.0|^2.0|^3.0",
+        "psr/container": "^1.1|^2.0",
         "psr/simple-cache": ">=0.2.0,<4",
         "symfony/browser-kit": "^7.4|^8.0",
         "symfony/config": "^7.4|^8.0",

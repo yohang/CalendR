@@ -139,6 +139,8 @@ Doctrine
     }
    ```
 
+   The method can also be on any other service: `[MeetingQueries::class, 'forCalendar']` instead of its name.
+
    Any root alias can be used. The query parameters are now named `calendr_begin` and `calendr_end`.
 
  * With the Symfony bundle, the entities that have the `#[AsEvent]` attribute are registered as providers, named

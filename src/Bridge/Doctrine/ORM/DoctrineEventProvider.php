@@ -13,6 +13,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Psr\Container\ContainerInterface;
 
 /**
  * Provides the entities of a class as events.
@@ -23,7 +24,8 @@ use Doctrine\ORM\QueryBuilder;
 final readonly class DoctrineEventProvider implements ProviderInterface
 {
     /**
-     * The #[AsEvent] option that names the repository method to use: see the $queryBuilderMethod constructor argument.
+     * The #[AsEvent] option that names the method that gives the query builder: the name of a method of the entity
+     * repository, or the id of a service and the name of its method. See the $queryBuilderMethod constructor argument.
      */
     public const QUERY_BUILDER_METHOD = 'query_builder_method';
 
@@ -38,21 +40,27 @@ final readonly class DoctrineEventProvider implements ProviderInterface
     ];
 
     /**
-     * @param class-string $class              the entity class
-     * @param string|null  $beginField         the field that holds the begin of the events, guessed from #[EventBegin] if null
-     * @param string|null  $endField           the field that holds the end of the events, guessed from #[EventEnd] if null;
-     *                                         without end field, the events are instants
-     * @param string|null  $queryBuilderMethod a method of the entity repository, called with the options, that returns the
-     *                                         QueryBuilder to add the date conditions to; read from the
-     *                                         "query_builder_method" option of #[AsEvent] if null
+     * @param class-string                               $class              the entity class
+     * @param string|null                                $beginField         the field that holds the begin of the events, guessed
+     *                                                                       from #[EventBegin] if null
+     * @param string|null                                $endField           the field that holds the end of the events, guessed
+     *                                                                       from #[EventEnd] if null; without end field, the
+     *                                                                       events are instants
+     * @param string|array{string, string}|\Closure|null $queryBuilderMethod what is called with the options and returns the
+     *                                                                       QueryBuilder to add the date conditions to: a
+     *                                                                       method of the entity repository, a service id and
+     *                                                                       its method, or a closure; read from the
+     *                                                                       "query_builder_method" option of #[AsEvent] if null
+     * @param ContainerInterface|null                    $services           where the service is taken from
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
         private string $class,
         private ?string $beginField = null,
         private ?string $endField = null,
-        private ?string $queryBuilderMethod = null,
+        private string|array|\Closure|null $queryBuilderMethod = null,
         private EventMetadataFactory $metadataFactory = new EventMetadataFactory(),
+        private ?ContainerInterface $services = null,
     ) {
     }
 
@@ -120,26 +128,51 @@ final readonly class DoctrineEventProvider implements ProviderInterface
     private function createQueryBuilder(array $options): QueryBuilder
     {
         $method = $this->queryBuilderMethod ?? $this->metadataFactory->getMetadataFor($this->class)->getOption(self::QUERY_BUILDER_METHOD);
-        if (null !== $method && !\is_string($method)) {
-            throw new \LogicException(\sprintf('The "%s" option of #[AsEvent] on "%s" must be a method name, "%s" given.', self::QUERY_BUILDER_METHOD, $this->class, get_debug_type($method)));
-        }
-
-        $repository = $this->entityManager->getRepository($this->class);
         if (null === $method) {
-            return $repository->createQueryBuilder('evt');
+            return $this->entityManager->getRepository($this->class)->createQueryBuilder('evt');
         }
 
-        if (!method_exists($repository, $method)) {
-            throw new \LogicException(\sprintf('The repository of "%s" has no "%s()" method ("%s").', $this->class, $method, $repository::class));
+        [$object, $name] = $this->resolveMethod($method);
+        if (!method_exists($object, $name)) {
+            throw new \LogicException(\sprintf('"%s" has no "%s()" method to create the query builder of "%s".', $object::class, $name, $this->class));
         }
 
         // @mago-expect analysis:string-member-selector The method is named by the #[AsEvent] option
-        $queryBuilder = $repository->{$method}($options);
+        $queryBuilder = $object->{$name}($options);
         if (!$queryBuilder instanceof QueryBuilder) {
-            throw new \LogicException(\sprintf('"%s::%s()" must return a "%s", "%s" returned.', $repository::class, $method, QueryBuilder::class, get_debug_type($queryBuilder)));
+            throw new \LogicException(\sprintf('"%s::%s()" must return a "%s", "%s" returned.', $object::class, $name, QueryBuilder::class, get_debug_type($queryBuilder)));
         }
 
         return $queryBuilder;
+    }
+
+    /**
+     * @return array{object, string} the object and the name of its method
+     */
+    private function resolveMethod(mixed $method): array
+    {
+        if ($method instanceof \Closure) {
+            return [$method, '__invoke'];
+        }
+
+        if (\is_string($method)) {
+            return [$this->entityManager->getRepository($this->class), $method];
+        }
+
+        $service = \is_array($method) ? $method[0] ?? null : null;
+        $name = \is_array($method) ? $method[1] ?? null : null;
+        if (!\is_string($service) || !\is_string($name)) {
+            throw new \LogicException(\sprintf('The "%s" option of #[AsEvent] on "%s" must be the name of a repository method, or a service id and the name of its method.', self::QUERY_BUILDER_METHOD, $this->class));
+        }
+
+        if (null === $this->services || !$this->services->has($service)) {
+            throw new \LogicException(\sprintf('The service "%s", which creates the query builder of "%s", is not available. With the Symfony bundle, add the "calendr.event_query_builder" tag to it.', $service, $this->class));
+        }
+
+        /** @var object $object */
+        $object = $this->services->get($service);
+
+        return [$object, $name];
     }
 
     /**

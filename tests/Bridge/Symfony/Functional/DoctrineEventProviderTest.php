@@ -19,6 +19,9 @@ use CalendR\Period\PeriodInterface;
 use CalendR\Test\Fixtures\Event\DiscoverableEvent;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 final class DoctrineEventProviderTest extends BaseTestCase
 {
@@ -352,7 +355,7 @@ final class DoctrineEventProviderTest extends BaseTestCase
         $provider = new DoctrineEventProvider($this->entityManager, DiscoverableEvent::class, 'at');
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The "query_builder_method" option of #[AsEvent] on "CalendR\Test\Fixtures\Event\DiscoverableEvent" must be a method name, "int" given.');
+        $this->expectExceptionMessage('The "query_builder_method" option of #[AsEvent] on "CalendR\Test\Fixtures\Event\DiscoverableEvent" must be the name of a repository method, or a service id and the name of its method.');
 
         $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
     }
@@ -362,7 +365,7 @@ final class DoctrineEventProviderTest extends BaseTestCase
         $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: 'missing');
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('The repository of "App\Entity\Event" has no "missing()" method ("App\Repository\EventRepository").');
+        $this->expectExceptionMessage('"App\Repository\EventRepository" has no "missing()" method to create the query builder of "App\Entity\Event".');
 
         $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
     }
@@ -383,6 +386,69 @@ final class DoctrineEventProviderTest extends BaseTestCase
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('The query builder used to find "App\Entity\Event" events has no root alias.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testAClosureCanGiveTheQueryBuilder(): void
+    {
+        $provider = new DoctrineEventProvider(
+            $this->entityManager,
+            Event::class,
+            queryBuilderMethod: fn (array $options): QueryBuilder => $this->entityManager
+                ->createQueryBuilder()
+                ->select('e')
+                ->from(Event::class, 'e')
+                ->andWhere('e.id <= '.$options['max_id']),
+        );
+
+        $this->assertCount(2, $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'), ['max_id' => 2]));
+    }
+
+    public function testAServiceCanGiveTheQueryBuilder(): void
+    {
+        $provider = new DoctrineEventProvider(
+            $this->entityManager,
+            Event::class,
+            queryBuilderMethod: ['queries', 'createCalendarQueryBuilder'],
+            services: new ServiceLocator(['queries' => fn (): object => $this->entityManager->getRepository(Event::class)]),
+        );
+
+        $this->assertCount(2, $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'), ['max_id' => 2]));
+    }
+
+    public static function provideContainersWithoutTheService(): iterable
+    {
+        yield 'no container' => [null];
+        yield 'not in the container' => [new ServiceLocator([])];
+    }
+
+    #[DataProvider('provideContainersWithoutTheService')]
+    public function testItFailsWhenTheServiceIsNotAvailable(?ServiceLocator $services): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: ['queries', 'create'], services: $services);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The service "queries", which creates the query builder of "App\Entity\Event", is not available. With the Symfony bundle, add the "calendr.event_query_builder" tag to it.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public static function provideInvalidMethods(): iterable
+    {
+        yield 'empty' => [[]];
+        yield 'no method' => [['queries']];
+        yield 'service that is not a string' => [[42, 'create']];
+        yield 'method that is not a string' => [['queries', 42]];
+    }
+
+    #[DataProvider('provideInvalidMethods')]
+    public function testItFailsWhenTheServiceMethodIsInvalid(array $method): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: $method);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('must be the name of a repository method, or a service id and the name of its method.');
 
         $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
     }
