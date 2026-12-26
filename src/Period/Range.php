@@ -21,6 +21,15 @@ final class Range extends PeriodAbstract
         throw new NotImplemented('Range period doesn\'t support isValid().');
     }
 
+    /**
+     * Two ranges are equal when they have the same begin and the same end.
+     */
+    #[\Override]
+    public function equals(PeriodInterface $period): bool
+    {
+        return parent::equals($period) && $this->end->format('Y-m-d-H-i-s') === $period->getEnd()->format('Y-m-d-H-i-s');
+    }
+
     #[\Override]
     public function getNext(): self
     {

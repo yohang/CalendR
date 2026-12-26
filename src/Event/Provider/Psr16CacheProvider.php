@@ -26,11 +26,12 @@ final readonly class Psr16CacheProvider implements ProviderInterface
             $cacheKey = $this->namespace.'.'.$cacheKey;
         }
 
-        if ($this->cache->has($cacheKey)) {
-            /** @var array<object> $result */
-            $result = $this->cache->get($cacheKey);
-
-            return $result;
+        // A single read: an entry can expire between has() and get().
+        /** @psalm-suppress MixedAssignment The cache can hold anything */
+        $cached = $this->cache->get($cacheKey);
+        if (\is_array($cached)) {
+            /** @var array<object> $cached */
+            return $cached;
         }
 
         $events = $this->provider->getEvents($begin, $end, $options);

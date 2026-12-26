@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Period;
 
+use CalendR\Period\Day;
 use CalendR\Period\Exception\NotImplemented;
 use CalendR\Period\PeriodFactoryInterface;
 use CalendR\Period\Range;
@@ -34,6 +35,16 @@ final class RangeTest extends TestCase
 
         $this->assertTrue($range->contains($contain));
         $this->assertFalse($range->contains($notContain));
+    }
+
+    public function testEquals(): void
+    {
+        $range = new Range(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-03'));
+
+        $this->assertTrue($range->equals(new Range(new \DateTime('2012-01-01'), new \DateTime('2012-01-03'))));
+        $this->assertFalse($range->equals(new Range(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-04'))));
+        $this->assertFalse($range->equals(new Range(new \DateTimeImmutable('2011-12-31'), new \DateTimeImmutable('2012-01-03'))));
+        $this->assertFalse($range->equals(new Day(new \DateTimeImmutable('2012-01-01'))));
     }
 
     public function testGetNext(): void

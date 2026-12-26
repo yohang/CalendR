@@ -31,6 +31,7 @@ final readonly class DoctrineEventClassLocator implements EventClassLocatorInter
             }
         }
 
-        return $classes;
+        // A class can be mapped by several entity managers.
+        return array_values(array_unique($classes));
     }
 }

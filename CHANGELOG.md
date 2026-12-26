@@ -19,6 +19,14 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
    when events are searched
  * Added the `calendr_event_overlaps`, `calendr_event_is_during` and `calendr_event_contains` Twig functions
  * Providers return instant events located exactly at the begin of the period
+ * `DoctrineEventProvider` gives the bounds of the period to the database with the type of the queried fields
+   (date fields, custom types)
+ * Fixed `Month::getExtendedMonth()`, which did not contain the last day of the last week of the month
+ * Fixed `Range::equals()`, which only compared the begins
+ * Fixed a `TypeError` in `Psr16CacheProvider` when a cache entry expires while it is read
+ * [BC break] The end of `Month::getExtendedMonth()` is the first day of the following week (excluded)
+ * [BC break] `EventManager::find()` throws a `DuplicateProvider` exception when two providers that come from
+   provider sources have the same name
  * [BC break] Removed `EventTrait`, `EventInterface::contains()`, `::containsPeriod()` and `::isDuring()`
  * [BC break] Removed `PeriodInterface::containsEvent()`
  * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait

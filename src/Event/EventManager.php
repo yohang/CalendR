@@ -6,6 +6,7 @@ namespace CalendR\Event;
 
 use CalendR\Event\Collection\ArrayCollection;
 use CalendR\Event\Collection\CollectionInterface;
+use CalendR\Event\Exception\DuplicateProvider;
 use CalendR\Event\Exception\InvalidEventBounds;
 use CalendR\Event\Exception\NoProviderFound;
 use CalendR\Event\Provider\ProviderInterface;
@@ -28,6 +29,13 @@ class EventManager
      * @var list<ProviderSourceInterface>
      */
     private array $providerSources = [];
+
+    /**
+     * The names of the providers that came from a source.
+     *
+     * @var array<string, true>
+     */
+    private array $sourceProviderNames = [];
 
     /**
      * The callable used to instantiate the event collection.
@@ -58,6 +66,7 @@ class EventManager
      * @param array{providers?: list<string>|string} $options
      *
      * @throws NoProviderFound
+     * @throws DuplicateProvider
      * @throws InvalidEventBounds
      *
      * @return CollectionInterface<array-key>
@@ -103,21 +112,34 @@ class EventManager
     /**
      * Adds a source of named providers. It is only asked for them when events are searched for the first time,
      * and its providers never replace the ones added with addProvider().
+     *
+     * Two providers that come from sources cannot have the same name: find() throws a DuplicateProvider.
      */
     public function addProviderSource(ProviderSourceInterface $source): void
     {
         $this->providerSources[] = $source;
     }
 
+    /**
+     * @throws DuplicateProvider
+     */
     private function loadProviderSources(): void
     {
-        $sources = $this->providerSources;
-        $this->providerSources = [];
-
-        foreach ($sources as $source) {
+        $loaded = [];
+        foreach ($this->providerSources as $source) {
             foreach ($source->getProviders() as $name => $provider) {
-                $this->providers[$name] ??= $provider;
+                if (isset($loaded[$name]) || isset($this->sourceProviderNames[$name])) {
+                    throw DuplicateProvider::named($name);
+                }
+
+                $loaded[$name] = $provider;
             }
         }
+
+        // The sources are only forgotten when all of them gave valid providers: a failure is not silent the next time.
+        $this->providerSources = [];
+        $this->sourceProviderNames += array_fill_keys(array_keys($loaded), true);
+        // The providers added with addProvider() are kept.
+        $this->providers += $loaded;
     }
 }

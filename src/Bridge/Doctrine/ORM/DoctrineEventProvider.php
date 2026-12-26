@@ -28,6 +28,16 @@ final readonly class DoctrineEventProvider implements ProviderInterface
     public const QUERY_BUILDER_METHOD = 'query_builder_method';
 
     /**
+     * The period bounds are immutable dates: the mutable types, which have the same database format, refuse them.
+     * Their names are written here because their constants are deprecated.
+     */
+    private const IMMUTABLE_TYPES = [
+        'date' => Types::DATE_IMMUTABLE,
+        'datetime' => Types::DATETIME_IMMUTABLE,
+        'datetimetz' => Types::DATETIMETZ_IMMUTABLE,
+    ];
+
+    /**
      * @param class-string $class              the entity class
      * @param string|null  $beginField         the field that holds the begin of the events, guessed from #[EventBegin] if null
      * @param string|null  $endField           the field that holds the end of the events, guessed from #[EventEnd] if null;
@@ -58,21 +68,31 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         $expr = $queryBuilder->expr();
         $eventBegin = $alias.'.'.$beginField;
 
+        // Each bound is given to the database the way the field it is compared with is stored.
+        $begin = \DateTimeImmutable::createFromInterface($begin);
+        $beginType = $this->getParameterType($beginField);
+        $queryBuilder
+            ->setParameter('calendr_begin', $begin, $beginType)
+            ->setParameter('calendr_end', self::roundUp(\DateTimeImmutable::createFromInterface($end), $beginType), $beginType);
+
         if (null === $endField) {
             // Instants: they are in the period if their begin is.
-            $condition = $expr->andX($expr->gte($eventBegin, ':calendr_begin'), $expr->lt($eventBegin, ':calendr_end'));
-        } else {
-            // [begin, end[ overlap, plus the instants located exactly at the period begin (their end is their begin, or null).
-            $condition = $expr->andX(
-                $expr->lt($eventBegin, ':calendr_end'),
-                $expr->orX($expr->gt($alias.'.'.$endField, ':calendr_begin'), $expr->gte($eventBegin, ':calendr_begin')),
-            );
+            return $queryBuilder->andWhere($expr->andX($expr->gte($eventBegin, ':calendr_begin'), $expr->lt($eventBegin, ':calendr_end')));
         }
 
-        return $queryBuilder
-            ->andWhere($condition)
-            ->setParameter('calendr_begin', \DateTimeImmutable::createFromInterface($begin), Types::DATETIME_IMMUTABLE)
-            ->setParameter('calendr_end', \DateTimeImmutable::createFromInterface($end), Types::DATETIME_IMMUTABLE);
+        // The begin of the period is also compared with the end of the events: another parameter when the types differ.
+        $periodBegin = ':calendr_begin';
+        $endType = $this->getParameterType($endField);
+        if ($endType !== $beginType) {
+            $periodBegin = ':calendr_begin_as_end';
+            $queryBuilder->setParameter('calendr_begin_as_end', $begin, $endType);
+        }
+
+        // [begin, end[ overlap, plus the instants located exactly at the period begin (their end is their begin, or null).
+        return $queryBuilder->andWhere($expr->andX(
+            $expr->lt($eventBegin, ':calendr_end'),
+            $expr->orX($expr->gt($alias.'.'.$endField, $periodBegin), $expr->gte($eventBegin, ':calendr_begin')),
+        ));
     }
 
     /**
@@ -115,6 +135,29 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         }
 
         return $queryBuilder;
+    }
+
+    /**
+     * The type of the field, a date and time when it is unknown.
+     */
+    private function getParameterType(string $field): string
+    {
+        $type = $this->entityManager->getClassMetadata($this->class)->getTypeOfField($field) ?? Types::DATETIME_IMMUTABLE;
+
+        return self::IMMUTABLE_TYPES[$type] ?? $type;
+    }
+
+    /**
+     * A date field has no time, and the database drops the time of the bound: without rounding the end of the period
+     * up, the events of its last day would not be asked for. The event manager filters the extra ones.
+     */
+    private static function roundUp(\DateTimeImmutable $end, string $type): \DateTimeImmutable
+    {
+        if (Types::DATE_IMMUTABLE !== $type || '00:00:00.000000' === $end->format('H:i:s.u')) {
+            return $end;
+        }
+
+        return $end->setTime(0, 0)->modify('+1 day');
     }
 
     /**
