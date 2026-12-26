@@ -4,26 +4,17 @@ declare(strict_types=1);
 
 namespace CalendR\Event;
 
-use CalendR\Period\PeriodInterface;
-
+/**
+ * The explicit way to tell CalendR when an event happens.
+ *
+ * Implementing it is optional: the #[EventBegin] and #[EventEnd] attributes do the same on any class.
+ */
 interface EventInterface
 {
     public function getBegin(): \DateTimeInterface;
 
-    public function getEnd(): \DateTimeInterface;
-
     /**
-     * Check if the given date is during the event.
+     * The end of the event, excluded. Null if the event is an instant located at its begin.
      */
-    public function contains(\DateTimeInterface $datetime): bool;
-
-    /**
-     * Check if the given period is during the event.
-     */
-    public function containsPeriod(PeriodInterface $period): bool;
-
-    /**
-     * Check if the event is during the given period.
-     */
-    public function isDuring(PeriodInterface $period): bool;
+    public function getEnd(): ?\DateTimeInterface;
 }

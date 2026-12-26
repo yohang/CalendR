@@ -4,34 +4,37 @@ declare(strict_types=1);
 
 namespace CalendR\Event\Collection;
 
-use CalendR\Event\EventInterface;
+use CalendR\Event\EventMatcher;
 use CalendR\Period\PeriodInterface;
 
 /**
  * Basic event collection.
  * Juste stores an event as an array and iterates over the array for retrieving.
  *
- * @implements \IteratorAggregate<int, EventInterface>
+ * @api
+ *
+ * @implements \IteratorAggregate<int, object>
  * @implements CollectionInterface<int>
  */
 final class ArrayCollection implements CollectionInterface, \IteratorAggregate
 {
     /**
-     * @param list<EventInterface> $events
+     * @param array<int, object> $events
      */
     public function __construct(
         private array $events = [],
+        private readonly EventMatcher $matcher = new EventMatcher(),
     ) {
     }
 
     #[\Override]
-    public function add(EventInterface $event): void
+    public function add(object $event): void
     {
         $this->events[] = $event;
     }
 
     #[\Override]
-    public function remove(EventInterface $event): void
+    public function remove(object $event): void
     {
         foreach ($this->events as $key => $internalEvent) {
             if ($event === $internalEvent) {
@@ -43,7 +46,7 @@ final class ArrayCollection implements CollectionInterface, \IteratorAggregate
     #[\Override]
     public function all(): array
     {
-        return $this->events;
+        return array_values($this->events);
     }
 
     #[\Override]
@@ -55,16 +58,27 @@ final class ArrayCollection implements CollectionInterface, \IteratorAggregate
     #[\Override]
     public function find(PeriodInterface|\DateTimeInterface|string $index): array
     {
+        if (\is_string($index)) {
+            return [];
+        }
+
         $result = [];
         foreach ($this->events as $event) {
-            if ($index instanceof PeriodInterface && $index->containsEvent($event)) {
-                $result[] = $event;
-            } elseif ($index instanceof \DateTime && $event->contains($index)) {
+            if ($this->matches($event, $index)) {
                 $result[] = $event;
             }
         }
 
         return $result;
+    }
+
+    private function matches(object $event, PeriodInterface|\DateTimeInterface $index): bool
+    {
+        if ($index instanceof PeriodInterface) {
+            return $this->matcher->overlaps($event, $index);
+        }
+
+        return $this->matcher->contains($event, $index);
     }
 
     #[\Override]

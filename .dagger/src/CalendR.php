@@ -17,7 +17,7 @@ use function Dagger\dag;
 #[Doc('A generated module for CalendR functions')]
 class CalendR
 {
-    private const PHP_VERSIONS = ['8.2', '8.3', '8.4', '8.5', '8.6'];
+    private const PHP_VERSIONS = ['8.3', '8.4', '8.5', '8.6'];
 
     #[DaggerFunction]
     #[Doc('Build test environnment')]
@@ -35,12 +35,18 @@ class CalendR
         $installPhpExtensions = dag()
             ->http('https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions');
 
+        $pie = dag()
+            ->http('https://github.com/php/pie/releases/latest/download/pie.phar');
+
         $container = dag()
             ->container()
             ->from('php:'.$phpVersion)
             ->withFile('/usr/local/bin/install-php-extensions', $installPhpExtensions, 0755)
-            // No PECL Xdebug release supports PHP 8.6 yet: build it from source
-            ->withExec(['install-php-extensions', 'zip', 'opcache', 'mbstring', version_compare($phpVersion, '8.6', '>=') ? 'xdebug/xdebug@master' : 'xdebug'])
+            ->withFile('/usr/local/bin/pie', $pie, 0755)
+            ->withExec(['install-php-extensions', 'zip', 'opcache', 'mbstring'])
+            // PHP images have no PECL since 8.6, which install-php-extensions needs for Xdebug: PIE installs it instead.
+            // No stable Xdebug release supports PHP 8.6 yet: allow a pre-release there.
+            ->withExec(['pie', 'install', '--auto-install-build-tools', version_compare($phpVersion, '8.6', '>=') ? 'xdebug/xdebug:@alpha' : 'xdebug/xdebug'])
             ->withEnvVariable('XDEBUG_MODE', 'coverage')
             ->withFile('/usr/bin/composer', $composer->file('/usr/bin/composer'))
             ->withWorkdir('/app')
@@ -122,7 +128,7 @@ class CalendR
     public function psalm(#[DefaultPath('.')] Directory $source): string
     {
         return $this
-            ->build($source, '8.2')
+            ->build($source, '8.3')
             ->withExec(['./vendor/bin/psalm', '--show-info=true', '--no-diff'])
             ->stdout();
     }

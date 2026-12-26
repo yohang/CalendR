@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Event\Collection;
 
+use CalendR\Event\Bounds\CallbackBoundsExtractor;
 use CalendR\Event\Collection\IndexedCollection;
 use CalendR\Event\Event;
+use CalendR\Event\EventMatcher;
 use CalendR\Period\Day;
+use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -114,5 +117,42 @@ final class IndexedCollectionTest extends TestCase
         foreach ($collection as $index => $events) {
             $this->assertSame('i-19', $index);
         }
+    }
+
+    public function testItAcceptsAnyObjectTheMatcherCanRead(): void
+    {
+        $withAttributes = new PropertyEvent(new \DateTime('2012-05-09T10:00:00'), new \DateTime('2012-05-09T17:00:00'));
+        $collection = new IndexedCollection([$withAttributes]);
+
+        $this->assertSame([$withAttributes], $collection->find('2012-05-09'));
+        $this->assertSame([$withAttributes], $collection->find(new \DateTimeImmutable('2012-05-09T23:00:00')));
+
+        $collection->remove($withAttributes);
+        $this->assertCount(0, $collection);
+
+        $custom = new \stdClass();
+        $custom->at = new \DateTimeImmutable('2012-05-10T10:00:00');
+        $collection = new IndexedCollection(
+            [$custom],
+            matcher: new EventMatcher(new CallbackBoundsExtractor(static fn (object $event): mixed => $event->at)),
+        );
+
+        $this->assertSame([$custom], $collection->find(new Day(new \DateTimeImmutable('2012-05-10'))));
+    }
+
+    public function testTheIndexFunctionReceivesImmutableDates(): void
+    {
+        $received = [];
+        $collection = new IndexedCollection(
+            [new Event(new \DateTime('2012-05-09T10:00:00'), new \DateTime('2012-05-09T17:00:00'))],
+            static function (\DateTimeInterface $dateTime) use (&$received): string {
+                $received[] = $dateTime::class;
+
+                return $dateTime->format('Y-m-d');
+            },
+        );
+        $collection->find(new \DateTime('2012-05-09T05:56:00'));
+
+        $this->assertSame([\DateTimeImmutable::class, \DateTimeImmutable::class], $received);
     }
 }

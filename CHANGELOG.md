@@ -1,6 +1,30 @@
 CHANGELOG
 =========
 
+5.0.0
+-----
+
+See [UPGRADE-5.0.md](UPGRADE-5.0.md).
+
+ * Events can be any object: added the `#[EventBegin]` and `#[EventEnd]` attributes (properties or methods),
+   `EventBoundsExtractorInterface` and its attribute, interface, callback and chain implementations
+ * Added `EventMatcher` to compare events with periods and dates, and `Interval`, the single place where the
+   `[begin, end[` rules are written
+ * Events without end are instants: `EventInterface::getEnd()` can return null, the end of `Event` is optional
+ * Added `EventMetadataFactory`, the single place where the `#[AsEvent]`, `#[EventBegin]` and `#[EventEnd]`
+   attributes are read
+ * Added `DoctrineEventProvider`, and `#[AsEvent]` to discover event entities in the Symfony bundle
+   (`EventClassLocatorInterface`, its Doctrine implementation and its PSR-6 cache decorator)
+ * Added `ProviderSourceInterface` and `EventManager::addProviderSource()` for providers that are only asked for
+   when events are searched
+ * Added the `calendr_event_overlaps`, `calendr_event_is_during` and `calendr_event_contains` Twig functions
+ * Providers return instant events located exactly at the begin of the period
+ * [BC break] Removed `EventTrait`, `EventInterface::contains()`, `::containsPeriod()` and `::isDuring()`
+ * [BC break] Removed `PeriodInterface::containsEvent()`
+ * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait
+ * [BC break] Collections and providers accept and return `object` instead of `EventInterface`
+ * [BC break] Dropped support for PHP < 8.3
+
 4.0.0
 -----
 

@@ -6,6 +6,7 @@ namespace CalendR\Bridge\Twig;
 
 use CalendR\Calendar;
 use CalendR\Event\Collection\CollectionInterface;
+use CalendR\Event\EventMatcher;
 use CalendR\Period\Day;
 use CalendR\Period\Month;
 use CalendR\Period\PeriodInterface;
@@ -16,8 +17,10 @@ use Twig\TwigFunction;
 
 final class CalendRExtension extends AbstractExtension
 {
-    public function __construct(protected readonly Calendar $factory)
-    {
+    public function __construct(
+        protected readonly Calendar $factory,
+        private readonly EventMatcher $matcher = new EventMatcher(),
+    ) {
     }
 
     /**
@@ -32,6 +35,9 @@ final class CalendRExtension extends AbstractExtension
             new TwigFunction('calendr_week', $this->getWeek(...)),
             new TwigFunction('calendr_day', $this->getDay(...)),
             new TwigFunction('calendr_events', $this->getEvents(...)),
+            new TwigFunction('calendr_event_overlaps', $this->matcher->overlaps(...)),
+            new TwigFunction('calendr_event_is_during', $this->matcher->isDuring(...)),
+            new TwigFunction('calendr_event_contains', $this->eventContains(...)),
         ];
     }
 
@@ -55,8 +61,23 @@ final class CalendRExtension extends AbstractExtension
         return $this->factory->getDay($yearOrStart, $month, $day);
     }
 
+    /**
+     * @return CollectionInterface<array-key>
+     */
     public function getEvents(PeriodInterface $period, array $options = []): CollectionInterface
     {
         return $this->factory->getEvents($period, $options);
+    }
+
+    /**
+     * Is the event happening at the given date, or during the whole given period?
+     */
+    public function eventContains(object $event, PeriodInterface|\DateTimeInterface $periodOrDate): bool
+    {
+        if ($periodOrDate instanceof PeriodInterface) {
+            return $this->matcher->containsPeriod($event, $periodOrDate);
+        }
+
+        return $this->matcher->contains($event, $periodOrDate);
     }
 }

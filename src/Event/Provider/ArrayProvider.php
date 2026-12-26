@@ -4,24 +4,29 @@ declare(strict_types=1);
 
 namespace CalendR\Event\Provider;
 
-use CalendR\Event\EventInterface;
+use CalendR\Event\EventMatcher;
 
 /**
- * @implements \IteratorAggregate<int, EventInterface>
+ * @implements \IteratorAggregate<int, object>
  */
 final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Countable
 {
     /**
-     * @var list<EventInterface>
+     * @var list<object>
      */
     private array $events = [];
+
+    public function __construct(
+        private readonly EventMatcher $matcher = new EventMatcher(),
+    ) {
+    }
 
     #[\Override]
     public function getEvents(\DateTimeInterface $begin, \DateTimeInterface $end, array $options = []): array
     {
         $events = [];
         foreach ($this->events as $event) {
-            if ($event->getBegin() < $end && $event->getEnd() > $begin) {
+            if ($this->matcher->overlapsRange($event, $begin, $end)) {
                 $events[] = $event;
             }
         }
@@ -29,13 +34,13 @@ final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Cou
         return $events;
     }
 
-    public function add(EventInterface $event): void
+    public function add(object $event): void
     {
         $this->events[] = $event;
     }
 
     /**
-     * @return list<EventInterface>
+     * @return list<object>
      */
     public function all(): array
     {

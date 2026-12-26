@@ -9,34 +9,35 @@ use CalendR\Event\Exception\InvalidEvent;
 /**
  * Concrete implementation of EventInterface.
  *
- * In most cases, you'd better to implement your own events with the help of EventTrait
+ * In most cases, you'd better use your own classes as events, with the #[EventBegin] and #[EventEnd] attributes.
  */
 final class Event implements EventInterface
 {
-    use EventTrait;
+    private \DateTimeImmutable $begin;
 
-    protected \DateTimeInterface $begin;
+    private ?\DateTimeImmutable $end;
 
-    protected \DateTimeInterface $end;
-
-    public function __construct(\DateTimeInterface $start, \DateTimeInterface $end)
+    /**
+     * @param \DateTimeInterface|null $end excluded, null for an instant located at $start
+     */
+    public function __construct(\DateTimeInterface $start, ?\DateTimeInterface $end = null)
     {
-        if (1 === $start->diff($end)->invert) {
+        if (null !== $end && $end < $start) {
             throw new InvalidEvent('Events usually start before they end');
         }
 
         $this->begin = \DateTimeImmutable::createFromInterface($start);
-        $this->end = \DateTimeImmutable::createFromInterface($end);
+        $this->end = null === $end ? null : \DateTimeImmutable::createFromInterface($end);
     }
 
     #[\Override]
-    public function getBegin(): \DateTimeInterface
+    public function getBegin(): \DateTimeImmutable
     {
         return $this->begin;
     }
 
     #[\Override]
-    public function getEnd(): \DateTimeInterface
+    public function getEnd(): ?\DateTimeImmutable
     {
         return $this->end;
     }

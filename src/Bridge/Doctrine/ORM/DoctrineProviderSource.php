@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CalendR\Bridge\Doctrine\ORM;
+
+use CalendR\Event\Discovery\EventClassLocatorInterface;
+use CalendR\Event\Metadata\EventMetadataFactory;
+use CalendR\Event\Provider\ProviderSourceInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * A DoctrineEventProvider for each of the located event classes, named after #[AsEvent].
+ */
+final readonly class DoctrineProviderSource implements ProviderSourceInterface
+{
+    public function __construct(
+        private ManagerRegistry $registry,
+        private EventClassLocatorInterface $locator,
+        private EventMetadataFactory $metadataFactory = new EventMetadataFactory(),
+    ) {
+    }
+
+    #[\Override]
+    public function getProviders(): iterable
+    {
+        foreach ($this->locator->getEventClasses() as $class) {
+            $manager = $this->registry->getManagerForClass($class);
+            \assert($manager instanceof EntityManagerInterface);
+
+            $name = $this->metadataFactory->getMetadataFor($class)->getProviderName();
+
+            yield $name => new DoctrineEventProvider($manager, $class, metadataFactory: $this->metadataFactory);
+        }
+    }
+}
