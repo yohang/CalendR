@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Bridge\Symfony\Functional;
 
+use App\Calendar\ShiftQueries;
 use App\Entity\Event;
 use App\Entity\Reminder;
+use App\Entity\Shift;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventClassLocator;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
 use CalendR\Bridge\Doctrine\ORM\DoctrineProviderSource;
@@ -30,7 +32,7 @@ final class DoctrineEventDiscoveryTest extends BaseTestCase
     public function testEntitiesWithTheAttributeAreLocated(): void
     {
         // Meeting, Draft and Task have no #[AsEvent] attribute.
-        $this->assertSame([Event::class, Reminder::class], (new DoctrineEventClassLocator($this->doctrine))->getEventClasses());
+        $this->assertSame([Event::class, Reminder::class, Shift::class], (new DoctrineEventClassLocator($this->doctrine))->getEventClasses());
     }
 
     public function testLocatedClassesHaveAProviderNamedAfterTheAttribute(): void
@@ -38,7 +40,7 @@ final class DoctrineEventDiscoveryTest extends BaseTestCase
         $source = new DoctrineProviderSource($this->doctrine, new DoctrineEventClassLocator($this->doctrine));
         $providers = iterator_to_array($source->getProviders());
 
-        $this->assertSame(['events', Reminder::class], array_keys($providers));
+        $this->assertSame(['events', Reminder::class, 'shifts'], array_keys($providers));
         $this->assertContainsOnlyInstancesOf(DoctrineEventProvider::class, $providers);
         // The provider reads the "query_builder_method" option of #[AsEvent].
         $this->assertCount(2, $providers['events']->getEvents(new \DateTimeImmutable('2024-11-01'), new \DateTimeImmutable('2026-12-01'), ['max_id' => 2]));
@@ -72,5 +74,26 @@ final class DoctrineEventDiscoveryTest extends BaseTestCase
         $this->assertCount(2, $eventManager->find($day, ['providers' => 'events']));
         $this->assertSame([$reminder], $eventManager->find($day, ['providers' => Reminder::class])->all());
         $this->assertCount(7, $eventManager->find(new Month(new \DateTimeImmutable('2025-11-01'))));
+    }
+
+    public function testAPrivateServiceCanGiveTheQueryBuilder(): void
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = $this->doctrine->getManager();
+        foreach (['red', 'blue'] as $team) {
+            $shift = new Shift();
+            $shift->team = $team;
+            $shift->at = new \DateTimeImmutable('2025-11-03 09:00');
+            $entityManager->persist($shift);
+        }
+        $entityManager->flush();
+
+        /** @var EventManager $eventManager */
+        $eventManager = self::getContainer()->get('calendr.event_manager');
+        $day = new Day(new \DateTimeImmutable('2025-11-03'));
+
+        $this->assertFalse(self::$kernel->getContainer()->has(ShiftQueries::class));
+        $this->assertCount(2, $eventManager->find($day, ['providers' => 'shifts']));
+        $this->assertSame([$shift], $eventManager->find($day, ['providers' => 'shifts', 'team' => 'blue'])->all());
     }
 }

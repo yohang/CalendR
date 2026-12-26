@@ -8,6 +8,7 @@ use CalendR\Bridge\Symfony\Bundle\CalendRBundle;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\DoctrineEventDiscoveryPass;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\EventProviderPass;
 use CalendR\DayOfWeek;
+use CalendR\Event\Attribute\AsEvent;
 use CalendR\Event\Provider\ProviderInterface;
 use CalendR\Period\PeriodFactory;
 use PHPUnit\Framework\TestCase;
@@ -44,6 +45,7 @@ final class CalendRBundleTest extends TestCase
         $this->assertSame([EventProviderPass::class, DoctrineEventDiscoveryPass::class], $passes);
 
         $this->assertInstanceOf(Bundle::class, $bundle);
+        $this->assertArrayHasKey(AsEvent::class, $container->getAttributeAutoconfigurators());
     }
 
     /**

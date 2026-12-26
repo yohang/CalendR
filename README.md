@@ -344,7 +344,7 @@ The query compares the stored values. If a property has a `get` hook that change
 
 ### Customizing the query
 
-Name a method of the repository that returns the query builder to start from. It receives the options given to
+The query builder to start from can be given by a method of the repository. It receives the options given to
 `getEvents()`:
 
 ```php
@@ -361,6 +361,12 @@ class MeetingRepository extends EntityRepository
 }
 ```
 
+`queryBuilderMethod` also accepts a closure, to call any other object:
+
+```php
+new DoctrineEventProvider($entityManager, Meeting::class, queryBuilderMethod: $meetingQueries->forCalendar(...));
+```
+
 ### Discovering entities
 
 `#[AsEvent]` marks an entity as a source of events. Both arguments are optional, the provider is named after the class
@@ -374,6 +380,16 @@ class Meeting
     // ...
 }
 ```
+
+With the Symfony bundle, the query builder can come from a method of any service, even private. Give the service id and
+the name of the method, which also receives the options:
+
+```php
+#[AsEvent(options: [DoctrineEventProvider::QUERY_BUILDER_METHOD => [MeetingQueries::class, 'forCalendar']])]
+```
+
+This works when the entity is in a directory loaded by `services.yaml`, like `src/` in a new application. If the
+application excludes `src/Entity/`, add the `calendr.event_query_builder` tag to the service.
 
 The Symfony bundle registers these entities by itself. Without it, give the Doctrine registry to a provider source:
 

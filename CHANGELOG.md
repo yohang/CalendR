@@ -15,6 +15,8 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
    attributes are read
  * Added `DoctrineEventProvider`, and `#[AsEvent]` to discover event entities in the Symfony bundle
    (`EventClassLocatorInterface`, its Doctrine implementation and its PSR-6 cache decorator)
+ * The query builder of `DoctrineEventProvider` can be given by a method of the entity repository, a method of any
+   service, or a closure
  * Added `ProviderSourceInterface` and `EventManager::addProviderSource()` for providers that are only asked for
    when events are searched
  * Added the `calendr_event_overlaps`, `calendr_event_is_during` and `calendr_event_contains` Twig functions
