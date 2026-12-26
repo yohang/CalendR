@@ -11,13 +11,13 @@ namespace CalendR\Event\Attribute;
 final readonly class AsEvent
 {
     /**
-     * @param string|null $provider           the name of the provider in the event manager, defaults to the class name
-     * @param string|null $queryBuilderMethod a method of the entity repository, called with the provider options,
-     *                                        that returns the QueryBuilder the date conditions are added to
+     * @param string|null          $provider the name of the provider in the event manager, defaults to the class name
+     * @param array<string, mixed> $options  options for what provides the events of the class: each provider documents
+     *                                       the ones it reads, and ignores the others
      */
     public function __construct(
         public ?string $provider = null,
-        public ?string $queryBuilderMethod = null,
+        public array $options = [],
     ) {
     }
 }

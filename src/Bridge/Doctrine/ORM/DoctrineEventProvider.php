@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace CalendR\Bridge\Doctrine\ORM;
 
-use CalendR\Event\Attribute\AsEvent;
 use CalendR\Event\Attribute\EventBegin;
 use CalendR\Event\Attribute\EventEnd;
-use CalendR\Event\Bounds\AttributeBoundsExtractor;
 use CalendR\Event\Exception\InvalidEventBounds;
+use CalendR\Event\Metadata\EventMetadataFactory;
 use CalendR\Event\Provider\ProviderInterface;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\AbstractQuery;
@@ -24,12 +23,18 @@ use Doctrine\ORM\QueryBuilder;
 final readonly class DoctrineEventProvider implements ProviderInterface
 {
     /**
+     * The #[AsEvent] option that names the repository method to use: see the $queryBuilderMethod constructor argument.
+     */
+    public const QUERY_BUILDER_METHOD = 'query_builder_method';
+
+    /**
      * @param class-string $class              the entity class
      * @param string|null  $beginField         the field that holds the begin of the events, guessed from #[EventBegin] if null
      * @param string|null  $endField           the field that holds the end of the events, guessed from #[EventEnd] if null;
      *                                         without end field, the events are instants
      * @param string|null  $queryBuilderMethod a method of the entity repository, called with the options, that returns the
-     *                                         QueryBuilder to add the date conditions to; read from #[AsEvent] if null
+     *                                         QueryBuilder to add the date conditions to; read from the
+     *                                         "query_builder_method" option of #[AsEvent] if null
      */
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -37,6 +42,7 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         private ?string $beginField = null,
         private ?string $endField = null,
         private ?string $queryBuilderMethod = null,
+        private EventMetadataFactory $metadataFactory = new EventMetadataFactory(),
     ) {
     }
 
@@ -89,8 +95,12 @@ final readonly class DoctrineEventProvider implements ProviderInterface
 
     private function createQueryBuilder(array $options): QueryBuilder
     {
+        $method = $this->queryBuilderMethod ?? $this->metadataFactory->getMetadataFor($this->class)->getOption(self::QUERY_BUILDER_METHOD);
+        if (null !== $method && !\is_string($method)) {
+            throw new \LogicException(\sprintf('The "%s" option of #[AsEvent] on "%s" must be a method name, "%s" given.', self::QUERY_BUILDER_METHOD, $this->class, get_debug_type($method)));
+        }
+
         $repository = $this->entityManager->getRepository($this->class);
-        $method = $this->queryBuilderMethod ?? $this->getAsEvent()?->queryBuilderMethod;
         if (null === $method) {
             return $repository->createQueryBuilder('evt');
         }
@@ -107,13 +117,6 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         return $queryBuilder;
     }
 
-    private function getAsEvent(): ?AsEvent
-    {
-        $attribute = (new \ReflectionClass($this->class))->getAttributes(AsEvent::class)[0] ?? null;
-
-        return $attribute?->newInstance();
-    }
-
     /**
      * @throws InvalidEventBounds
      *
@@ -121,14 +124,14 @@ final readonly class DoctrineEventProvider implements ProviderInterface
      */
     private function resolveFields(): array
     {
-        $bounds = AttributeBoundsExtractor::getMetadata($this->class);
-        if (null === $bounds) {
+        $metadata = $this->metadataFactory->getMetadataFor($this->class);
+        if (null === $metadata->begin) {
             return [$this->beginField ?? throw InvalidEventBounds::missingAttribute($this->class, EventBegin::class), $this->endField];
         }
 
         return [
-            $this->beginField ?? $this->getMappedField($bounds->getBeginProperty(), EventBegin::class, $bounds->begin->getName()),
-            $this->endField ?? (null === $bounds->end ? null : $this->getMappedField($bounds->getEndProperty(), EventEnd::class, $bounds->end->getName())),
+            $this->beginField ?? $this->getMappedField($metadata->getBeginProperty(), EventBegin::class, $metadata->begin->getName()),
+            $this->endField ?? (null === $metadata->end ? null : $this->getMappedField($metadata->getEndProperty(), EventEnd::class, $metadata->end->getName())),
         ];
     }
 

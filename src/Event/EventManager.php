@@ -9,6 +9,7 @@ use CalendR\Event\Collection\CollectionInterface;
 use CalendR\Event\Exception\InvalidEventBounds;
 use CalendR\Event\Exception\NoProviderFound;
 use CalendR\Event\Provider\ProviderInterface;
+use CalendR\Event\Provider\ProviderSourceInterface;
 use CalendR\Period\PeriodInterface;
 
 /**
@@ -22,11 +23,11 @@ class EventManager
     protected array $providers = [];
 
     /**
-     * Provider sources that have not been iterated yet.
+     * The sources that have not been asked for their providers yet.
      *
-     * @var list<iterable<string, ProviderInterface>>
+     * @var list<ProviderSourceInterface>
      */
-    private array $lazyProviders = [];
+    private array $providerSources = [];
 
     /**
      * The callable used to instantiate the event collection.
@@ -46,7 +47,9 @@ class EventManager
     ) {
         $this->collectionInstantiator = $collectionInstantiator ?? static fn (): ArrayCollection => new ArrayCollection([], $matcher);
 
-        $this->addProviders($providers);
+        foreach ($providers as $name => $provider) {
+            $this->addProvider($name, $provider);
+        }
     }
 
     /**
@@ -61,7 +64,7 @@ class EventManager
      */
     public function find(PeriodInterface $period, array $options = []): CollectionInterface
     {
-        $this->resolveLazyProviders();
+        $this->loadProviderSources();
 
         if (0 === \count($this->providers)) {
             throw new NoProviderFound();
@@ -98,23 +101,21 @@ class EventManager
     }
 
     /**
-     * Adds a source of named providers. It is only iterated when events are searched for the first time,
-     * and never replaces a provider added with addProvider().
-     *
-     * @param iterable<string, ProviderInterface> $providers
+     * Adds a source of named providers. It is only asked for them when events are searched for the first time,
+     * and its providers never replace the ones added with addProvider().
      */
-    public function addProviders(iterable $providers): void
+    public function addProviderSource(ProviderSourceInterface $source): void
     {
-        $this->lazyProviders[] = $providers;
+        $this->providerSources[] = $source;
     }
 
-    private function resolveLazyProviders(): void
+    private function loadProviderSources(): void
     {
-        $lazyProviders = $this->lazyProviders;
-        $this->lazyProviders = [];
+        $sources = $this->providerSources;
+        $this->providerSources = [];
 
-        foreach ($lazyProviders as $providers) {
-            foreach ($providers as $name => $provider) {
+        foreach ($sources as $source) {
+            foreach ($source->getProviders() as $name => $provider) {
                 $this->providers[$name] ??= $provider;
             }
         }

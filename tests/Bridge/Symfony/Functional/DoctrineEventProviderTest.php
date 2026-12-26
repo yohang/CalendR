@@ -11,6 +11,7 @@ use App\Entity\Reminder;
 use App\Entity\Task;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
 use CalendR\Event\Exception\InvalidEventBounds;
+use CalendR\Test\Fixtures\Event\DiscoverableEvent;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -175,6 +176,16 @@ final class DoctrineEventProviderTest extends BaseTestCase
 
         $this->expectException(InvalidEventBounds::class);
         $this->expectExceptionMessage('Class "stdClass" has no property or method with the #[CalendR\Event\Attribute\EventBegin] attribute.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenTheQueryBuilderMethodOptionIsNotAMethodName(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, DiscoverableEvent::class, 'at');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The "query_builder_method" option of #[AsEvent] on "CalendR\Test\Fixtures\Event\DiscoverableEvent" must be a method name, "int" given.');
 
         $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
     }

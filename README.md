@@ -197,7 +197,7 @@ use CalendR\Event\Attribute\EventEnd;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: MeetingRepository::class)]
-#[AsEvent(provider: 'meetings', queryBuilderMethod: 'createCalendarQueryBuilder')] // both optional
+#[AsEvent(provider: 'meetings', options: [DoctrineEventProvider::QUERY_BUILDER_METHOD => 'createCalendarQueryBuilder'])] // both optional
 class Meeting
 {
     #[ORM\Column]
@@ -212,8 +212,10 @@ class Meeting
 $manager->addProvider('meetings', new DoctrineEventProvider($entityManager, Meeting::class));
 ```
 
-* `queryBuilderMethod` names a method of the entity repository. It receives the options given to `find()` and
-  returns the `QueryBuilder` the date conditions are added to: use it for joins and filters.
+* `options` of `#[AsEvent]` are free: each provider reads the ones it knows. `DoctrineEventProvider` reads
+  `query_builder_method` (the `DoctrineEventProvider::QUERY_BUILDER_METHOD` constant), the name of a method of the
+  entity repository. It receives the options given to `find()` and returns the `QueryBuilder` the date conditions
+  are added to: use it for joins and filters.
 * When the attributes are on methods, on properties that are not mapped, or on an embeddable, give the fields:
   `new DoctrineEventProvider($entityManager, Meeting::class, beginField: 'period.begin', endField: 'period.end')`.
 * A hooked property must be backed to be mapped, and the query compares the stored value: a `get` hook that

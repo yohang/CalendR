@@ -11,8 +11,12 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
  * Added `EventMatcher` to compare events with periods and dates, and `Interval`, the single place where the
    `[begin, end[` rules are written
  * Events without end are instants: `EventInterface::getEnd()` can return null, the end of `Event` is optional
+ * Added `EventMetadataFactory`, the single place where the `#[AsEvent]`, `#[EventBegin]` and `#[EventEnd]`
+   attributes are read
  * Added `DoctrineEventProvider`, and `#[AsEvent]` to discover event entities in the Symfony bundle
- * Added `EventManager::addProviders()` for provider sources that are only iterated when events are searched
+   (`EventClassLocatorInterface`, its Doctrine implementation and its PSR-6 cache decorator)
+ * Added `ProviderSourceInterface` and `EventManager::addProviderSource()` for providers that are only asked for
+   when events are searched
  * Added the `calendr_event_overlaps`, `calendr_event_is_during` and `calendr_event_contains` Twig functions
  * Providers return instant events located exactly at the begin of the period
  * [BC break] Removed `EventTrait`, `EventInterface::contains()`, `::containsPeriod()` and `::isDuring()`

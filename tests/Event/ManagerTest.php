@@ -12,6 +12,7 @@ use CalendR\Event\EventMatcher;
 use CalendR\Event\Exception\NoProviderFound;
 use CalendR\Event\Provider\ArrayProvider;
 use CalendR\Event\Provider\ProviderInterface;
+use CalendR\Event\Provider\ProviderSourceInterface;
 use CalendR\Period\Day;
 use CalendR\Period\Month;
 use CalendR\Period\PeriodFactoryInterface;
@@ -131,28 +132,24 @@ final class ManagerTest extends TestCase
         $this->assertSame([], $collection->find(new \DateTimeImmutable('2025-12-01 11:00')));
     }
 
-    public function testProviderSourcesAreOnlyIteratedWhenEventsAreSearched(): void
+    public function testProviderSourcesAreOnlyAskedWhenEventsAreSearched(): void
     {
-        $iterations = 0;
         $provider = new ArrayProvider();
         $provider->add(new Event(new \DateTimeImmutable('2025-12-01 10:00'), new \DateTimeImmutable('2025-12-01 11:00')));
 
-        $source = static function () use (&$iterations, $provider): \Generator {
-            ++$iterations;
+        $unused = $this->createMock(ProviderSourceInterface::class);
+        $unused->expects($this->never())->method('getProviders');
+        (new EventManager())->addProviderSource($unused);
 
-            yield 'lazy' => $provider;
-        };
+        $source = $this->createMock(ProviderSourceInterface::class);
+        $source->expects($this->once())->method('getProviders')->willReturn(['lazy' => $provider]);
 
-        $manager = new EventManager($source());
-        $manager->addProviders($source());
-        $this->assertSame(0, $iterations);
+        $manager = new EventManager();
+        $manager->addProviderSource($source);
 
         $day = new Day(new \DateTimeImmutable('2025-12-01'));
         $this->assertCount(1, $manager->find($day));
-        $this->assertSame(2, $iterations);
-
-        $this->assertCount(1, $manager->find($day));
-        $this->assertSame(2, $iterations, 'Sources are iterated once.');
+        $this->assertCount(1, $manager->find($day, ['providers' => 'lazy']), 'Sources are asked once.');
     }
 
     public function testProviderSourcesDoNotReplaceProviders(): void
@@ -160,9 +157,11 @@ final class ManagerTest extends TestCase
         $explicit = new ArrayProvider();
         $explicit->add(new Event(new \DateTimeImmutable('2025-12-01 10:00'), new \DateTimeImmutable('2025-12-01 11:00')));
 
-        $manager = new EventManager();
-        $manager->addProviders(['name' => new ArrayProvider(), 'other' => $explicit]);
-        $manager->addProvider('name', $explicit);
+        $source = $this->createStub(ProviderSourceInterface::class);
+        $source->method('getProviders')->willReturn(['name' => new ArrayProvider(), 'other' => $explicit]);
+
+        $manager = new EventManager(['name' => $explicit]);
+        $manager->addProviderSource($source);
 
         $day = new Day(new \DateTimeImmutable('2025-12-01'));
         $this->assertCount(1, $manager->find($day, ['providers' => 'name']));

@@ -71,7 +71,7 @@ Doctrine
 
    ```diff
     #[ORM\Entity(repositoryClass: MeetingRepository::class)]
-   +#[AsEvent(provider: 'meetings', queryBuilderMethod: 'createCalendarQueryBuilder')]
+   +#[AsEvent(provider: 'meetings', options: [DoctrineEventProvider::QUERY_BUILDER_METHOD => 'createCalendarQueryBuilder'])]
     class Meeting
     {
         #[ORM\Column]
