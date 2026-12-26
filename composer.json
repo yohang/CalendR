@@ -22,7 +22,7 @@
     "require-dev": {
         "doctrine/doctrine-bundle": "^2.12|^3.0",
         "doctrine/orm": "^2.9.3|^3.0.0",
-        "infection/infection": "^0.31.9",
+        "infection/infection": "^0.35",
         "phpspec/prophecy-phpunit": "^2.3.0",
         "phpunit/phpunit": "^11.5.44",
         "psr/cache": "^1.0|^2.0|^3.0",
