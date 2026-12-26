@@ -25,7 +25,7 @@ final class BasicTest extends TestCase
 
     public static function getSomeEvents(): array
     {
-        return self::$events ?? self::$events = [
+        return self::$events ??= [
             new Event(new \DateTime('2012-01-01T20:30'), new \DateTime('2012-01-01T21:30')),
             new Event(new \DateTime('2011-01-01T20:30'), new \DateTime('2012-01-01T01:30')),
             new Event(new \DateTime('2012-01-01T20:30'), new \DateTime('2012-01-02T21:30')),

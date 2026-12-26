@@ -40,7 +40,7 @@ final class CalendarTest extends TestCase
         $month = $calendar->getMonth(new \DateTime('2012-01-01'));
         $this->assertInstanceOf(Month::class, $month);
 
-        $month = $calendar->getMonth(2012, 01);
+        $month = $calendar->getMonth(2012, 1);
         $this->assertInstanceOf(Month::class, $month);
     }
 

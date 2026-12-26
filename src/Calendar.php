@@ -99,14 +99,13 @@ readonly class Calendar
     }
 
     /**
-     * @psalm-suppress MixedArgumentTypeCoercion
-     *
      * @throws NoProviderFound
      *
      * @return CollectionInterface<array-key>
      */
     public function getEvents(PeriodInterface $period, array $options = []): CollectionInterface
     {
+        // @mago-expect analysis:possibly-invalid-argument Options are forwarded as given
         return $this->getEventManager()->find($period, $options);
     }
 

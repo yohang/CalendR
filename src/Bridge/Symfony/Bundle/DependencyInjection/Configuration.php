@@ -24,7 +24,7 @@ final class Configuration implements ConfigurationInterface
                         ->enumNode('default_first_weekday');
 
         // EnumNodeDefinition::enumFqcn() is only available since Symfony 6.3
-        /** @psalm-suppress RedundantCondition */
+        // @mago-expect analysis:unreachable-else-clause
         if (method_exists($enumNode, 'enumFqcn')) {
             $enumNode
                 ->enumFqcn(DayOfWeek::class)

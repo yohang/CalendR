@@ -2,7 +2,7 @@
 
 $finder = PhpCsFixer\Finder::create()
     ->in(__DIR__)
-    ->exclude('tests/Extension/Symfony/Fixtures/app/var')
+    ->exclude('tests/Bridge/Symfony/Fixtures/app/var')
     ->exclude('vendor');
 
 return (new PhpCsFixer\Config())

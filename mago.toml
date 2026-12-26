@@ -1,0 +1,47 @@
+version = "1"
+php-version = "8.3"
+
+[source]
+paths = ["src", "tests"]
+includes = ["vendor"]
+excludes = ["tests/Bridge/Symfony/Fixtures/app/var"]
+
+[linter]
+integrations = ["symfony", "phpunit", "doctrine"]
+# Property hooks fixture, only loaded on PHP >= 8.4.
+excludes = ["tests/Fixtures/Event/HookedEvent.php"]
+# Every reported issue fails: a rule is either enforced or disabled below.
+minimum-fail-level = "note"
+
+[linter.rules]
+# The test suite calls assertions on the instance.
+assertion-style = { style = "this" }
+
+# Size and complexity metrics.
+too-many-methods = { enabled = false }
+cyclomatic-complexity = { enabled = false }
+halstead = { enabled = false }
+kan-defect = { enabled = false }
+excessive-parameter-list = { enabled = false }
+
+# Conflict with the public API or with the code style in place.
+no-boolean-flag-parameter = { enabled = false }
+no-else-clause = { enabled = false }
+no-isset = { enabled = false }
+literal-named-argument = { enabled = false }
+prefer-early-continue = { enabled = false }
+
+[analyzer]
+excludes = ["tests"]
+minimum-fail-level = "warning"
+# Values read by reflection or returned by user callbacks are checked right after the assignment.
+ignore = ["mixed-assignment"]
+
+analyze-dead-code = true
+find-unused-parameters = true
+find-overly-wide-return-types = true
+check-missing-override = true
+check-use-statements = true
+check-name-casing = true
+strict-list-index-checks = true
+strict-array-index-existence = true

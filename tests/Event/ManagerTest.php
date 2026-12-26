@@ -82,9 +82,7 @@ final class ManagerTest extends TestCase
         $collectionMock = $this->createMock(CollectionInterface::class);
         $manager = new EventManager(
             ['provider' => $provider],
-            collectionInstantiator: static function () use ($collectionMock): CollectionInterface {
-                return $collectionMock;
-            },
+            collectionInstantiator: static fn (): CollectionInterface => $collectionMock,
         );
 
         $period = $this->createMock(PeriodInterface::class);

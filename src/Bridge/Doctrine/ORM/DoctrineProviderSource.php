@@ -27,7 +27,7 @@ final readonly class DoctrineProviderSource implements ProviderSourceInterface
     {
         foreach ($this->locator->getEventClasses() as $class) {
             $manager = $this->registry->getManagerForClass($class);
-            \assert($manager instanceof EntityManagerInterface);
+            \assert($manager instanceof EntityManagerInterface, 'Located event classes are ORM entities');
 
             $name = $this->metadataFactory->getMetadataFor($class)->getProviderName();
 

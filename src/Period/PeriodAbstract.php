@@ -66,19 +66,16 @@ abstract class PeriodAbstract implements PeriodInterface
     }
 
     /**
-     * @psalm-suppress UnsafeInstantiation
-     *
      * @throws Exception
      */
     #[\Override]
     public function getNext(): PeriodInterface
     {
+        // @mago-expect analysis:unsafe-instantiation
         return new static($this->end, $this->factory);
     }
 
     /**
-     * @psalm-suppress UnsafeInstantiation
-     *
      * @throws Exception
      */
     #[\Override]
@@ -86,6 +83,7 @@ abstract class PeriodAbstract implements PeriodInterface
     {
         $start = $this->begin->sub(static::getDateInterval());
 
+        // @mago-expect analysis:unsafe-instantiation
         return new static($start, $this->factory);
     }
 
@@ -110,14 +108,12 @@ abstract class PeriodAbstract implements PeriodInterface
         return $this->factory;
     }
 
-    /**
-     * @psalm-suppress InvalidStringClass
-     */
     protected function createInvalidException(): Exception
     {
         $class = 'CalendR\Period\Exception\NotA'.(new \ReflectionClass($this))->getShortName();
+        // @mago-expect analysis:unknown-class-instantiation The class name is built from the period name
         $exception = new $class();
-        \assert($exception instanceof Exception);
+        \assert($exception instanceof Exception, 'Period exceptions extend the base period exception');
 
         return $exception;
     }
