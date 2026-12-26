@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Bridge\Symfony\Functional;
 
+use App\Entity\Booking;
 use App\Entity\Draft;
 use App\Entity\Event;
 use App\Entity\Holiday;
 use App\Entity\Meeting;
 use App\Entity\Reminder;
 use App\Entity\Task;
+use App\Type\UtcDateTimeType;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
 use CalendR\Event\EventManager;
 use CalendR\Event\Exception\InvalidEventBounds;
@@ -17,7 +19,19 @@ use CalendR\Period\Day;
 use CalendR\Period\Hour;
 use CalendR\Period\PeriodInterface;
 use CalendR\Test\Fixtures\Event\DiscoverableEvent;
+use Doctrine\DBAL\Types\DateImmutableType;
+use Doctrine\DBAL\Types\DateTimeImmutableType;
+use Doctrine\DBAL\Types\DateTimeType;
+use Doctrine\DBAL\Types\DateTimeTzImmutableType;
+use Doctrine\DBAL\Types\DateTimeTzType;
+use Doctrine\DBAL\Types\DateTimeUtcImmutableType;
+use Doctrine\DBAL\Types\DateTimeUtcType;
+use Doctrine\DBAL\Types\DateType;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\TypeRegistry;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\DBAL\Types\VarDateTimeImmutableType;
+use Doctrine\DBAL\Types\VarDateTimeType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -73,20 +87,27 @@ final class DoctrineEventProviderTest extends BaseTestCase
             ->getEventsQueryBuilder(new \DateTime('2025-11-10 08:00'), new \DateTime('2025-11-10 09:00'));
 
         $this->assertSame(
-            'SELECT evt FROM App\Entity\Holiday evt WHERE evt.startsOn < :calendr_end AND (evt.endsOn > :calendr_begin OR evt.startsOn >= :calendr_begin)',
+            'SELECT evt FROM App\Entity\Holiday evt WHERE evt.startsOn < :calendr_end AND (evt.endsOn > :calendr_begin_as_end OR evt.startsOn >= :calendr_begin)',
             $queryBuilder->getDQL(),
         );
-        $this->assertCount(2, $queryBuilder->getParameters());
+        $this->assertCount(3, $queryBuilder->getParameters());
 
-        // The mutable date type refuses immutable dates: its immutable twin is used.
+        // The mutable date type refuses immutable dates.
         $begin = $queryBuilder->getParameter('calendr_begin');
-        $this->assertEquals(new \DateTimeImmutable('2025-11-10 08:00'), $begin?->getValue());
-        $this->assertSame(Types::DATE_IMMUTABLE, $begin?->getType());
+        $this->assertEquals(new \DateTime('2025-11-10 08:00'), $begin?->getValue());
+        $this->assertInstanceOf(\DateTime::class, $begin?->getValue());
+        $this->assertSame('date', $begin?->getType());
+
+        // ... and the immutable one refuses mutable dates.
+        $beginAsEnd = $queryBuilder->getParameter('calendr_begin_as_end');
+        $this->assertEquals(new \DateTimeImmutable('2025-11-10 08:00'), $beginAsEnd?->getValue());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $beginAsEnd?->getValue());
+        $this->assertSame(Types::DATE_IMMUTABLE, $beginAsEnd?->getType());
 
         // No time in a date field: the end is rounded up to the next day.
         $end = $queryBuilder->getParameter('calendr_end');
-        $this->assertEquals(new \DateTimeImmutable('2025-11-11'), $end?->getValue());
-        $this->assertSame(Types::DATE_IMMUTABLE, $end?->getType());
+        $this->assertEquals(new \DateTime('2025-11-11'), $end?->getValue());
+        $this->assertSame('date', $end?->getType());
 
         // ... unless it is already a day.
         $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class))
@@ -103,8 +124,8 @@ final class DoctrineEventProviderTest extends BaseTestCase
             'SELECT evt FROM App\Entity\Holiday evt WHERE evt.startsOn < :calendr_end AND (evt.reopensAt > :calendr_begin_as_end OR evt.startsOn >= :calendr_begin)',
             $queryBuilder->getDQL(),
         );
-        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('calendr_begin')?->getType());
-        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('calendr_end')?->getType());
+        $this->assertSame('date', $queryBuilder->getParameter('calendr_begin')?->getType());
+        $this->assertSame('date', $queryBuilder->getParameter('calendr_end')?->getType());
 
         $begin = $queryBuilder->getParameter('calendr_begin_as_end');
         $this->assertEquals(new \DateTimeImmutable('2025-11-10 08:00'), $begin?->getValue());
@@ -159,6 +180,147 @@ final class DoctrineEventProviderTest extends BaseTestCase
 
         $this->assertSame([$bridge->id], $ids($provider->getEvents(new \DateTimeImmutable('2025-11-12 07:00'), new \DateTimeImmutable('2025-11-12 08:00'))));
         $this->assertSame([], $ids($provider->getEvents(new \DateTimeImmutable('2025-11-12 08:00'), new \DateTimeImmutable('2025-11-12 09:00'))));
+    }
+
+    /**
+     * @return iterable<string, array{string, class-string<Type>|null}>
+     */
+    public static function provideDateTimeFields(): iterable
+    {
+        yield 'mutable type' => ['mutable', null];
+        yield 'custom type that has its own name' => ['utc', null];
+        yield 'custom type that replaces the mutable one' => ['mutable', UtcDateTimeType::class];
+
+        // Since DBAL 4.6.
+        if (class_exists(DateTimeUtcType::class)) {
+            yield 'UTC type of Doctrine' => ['mutable', DateTimeUtcType::class];
+        }
+    }
+
+    /**
+     * @param class-string<Type>|null $datetimeType
+     */
+    #[DataProvider('provideDateTimeFields')]
+    public function testItFindsTheEventsWhateverTheTypeOfTheFieldIs(string $field, ?string $datetimeType): void
+    {
+        $timezone = date_default_timezone_get();
+        $originalType = Type::getType('datetime')::class;
+
+        try {
+            // Not UTC: a type that converts the dates to UTC does something.
+            date_default_timezone_set('Europe/Paris');
+            Type::overrideType('datetime', $datetimeType ?? $originalType);
+
+            foreach (['2025-11-10 07:59:59', '2025-11-10 08:00:00', '2025-11-10 08:59:59', '2025-11-10 09:00:00'] as $begin) {
+                $this->entityManager->persist(new Booking($begin));
+            }
+            $this->entityManager->flush();
+            $this->entityManager->clear();
+
+            $provider = new DoctrineEventProvider($this->entityManager, Booking::class, $field);
+            $hour = new Hour(new \DateTimeImmutable('2025-11-10 08:00'));
+
+            $this->assertSame([2, 3], self::getBookingIds($provider->getEvents($hour->getBegin(), $hour->getEnd())));
+
+            // With an end field: the instants located at the begin of the period are kept.
+            $provider = new DoctrineEventProvider($this->entityManager, Booking::class, $field, $field);
+
+            $this->assertSame([2, 3], self::getBookingIds($provider->getEvents($hour->getBegin(), $hour->getEnd())));
+        } finally {
+            Type::overrideType('datetime', $originalType);
+            date_default_timezone_set($timezone);
+        }
+    }
+
+    public function testItRoundsTheEndUpForTheCustomTypesWithoutTime(): void
+    {
+        foreach (['2025-11-09', '2025-11-10', '2025-11-11'] as $day) {
+            $this->entityManager->persist(new Booking($day));
+        }
+        $this->entityManager->flush();
+
+        $provider = new DoctrineEventProvider($this->entityManager, Booking::class, 'day');
+        $hour = new Hour(new \DateTimeImmutable('2025-11-10 00:00'));
+
+        $this->assertSame([2], self::getBookingIds($provider->getEvents($hour->getBegin(), $hour->getEnd())));
+        $this->assertSame('custom_date', $provider->getEventsQueryBuilder($hour->getBegin(), $hour->getEnd())->getParameter('calendr_end')?->getType());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<Type>, class-string<\DateTimeInterface>}>
+     */
+    public static function provideDoctrineTypes(): iterable
+    {
+        yield 'date' => [DateType::class, \DateTime::class];
+        yield 'date_immutable' => [DateImmutableType::class, \DateTimeImmutable::class];
+        yield 'datetime' => [DateTimeType::class, \DateTime::class];
+        yield 'datetime_immutable' => [DateTimeImmutableType::class, \DateTimeImmutable::class];
+        yield 'datetimetz' => [DateTimeTzType::class, \DateTime::class];
+        yield 'datetimetz_immutable' => [DateTimeTzImmutableType::class, \DateTimeImmutable::class];
+        yield 'vardatetime' => [VarDateTimeType::class, \DateTime::class];
+        yield 'vardatetime_immutable' => [VarDateTimeImmutableType::class, \DateTimeImmutable::class];
+
+        // Since DBAL 4.6.
+        if (class_exists(DateTimeUtcType::class)) {
+            yield 'datetime_utc' => [DateTimeUtcType::class, \DateTime::class];
+            yield 'datetime_utc_immutable' => [DateTimeUtcImmutableType::class, \DateTimeImmutable::class];
+        }
+    }
+
+    /**
+     * @param class-string<Type>               $type
+     * @param class-string<\DateTimeInterface> $dateClass
+     */
+    #[DataProvider('provideDoctrineTypes')]
+    public function testItGivesTheTypesTheDatesTheyAccept(string $type, string $dateClass): void
+    {
+        $originalType = Type::getType('datetime')::class;
+
+        try {
+            Type::overrideType('datetime', $type);
+
+            $begin = (new DoctrineEventProvider($this->entityManager, Booking::class, 'mutable'))
+                ->getEventsQueryBuilder(new \DateTimeImmutable('2025-11-10'), new \DateTimeImmutable('2025-11-11'))
+                ->getParameter('calendr_begin')
+                ?->getValue();
+
+            $this->assertInstanceOf($dateClass, $begin);
+            $this->assertStringStartsWith(
+                '2025-11-10',
+                Type::getType('datetime')->convertToDatabaseValue($begin, $this->entityManager->getConnection()->getDatabasePlatform()),
+            );
+        } finally {
+            Type::overrideType('datetime', $originalType);
+        }
+    }
+
+    public function testItUsesTheTypesOfTheConnection(): void
+    {
+        $configuration = $this->entityManager->getConnection()->getConfiguration();
+        if (!method_exists($configuration, 'setTypeProvider')) {
+            $this->markTestSkipped('The connections have their own types since DBAL 4.6.');
+        }
+
+        // Not the type that has this name in the global registry: this one has a time, and refuses immutable dates.
+        $configuration->setTypeProvider(new TypeRegistry(['custom_date' => new UtcDateTimeType()]));
+
+        $end = (new DoctrineEventProvider($this->entityManager, Booking::class, 'day'))
+            ->getEventsQueryBuilder(new \DateTimeImmutable('2025-11-10 08:00'), new \DateTimeImmutable('2025-11-10 09:00'))
+            ->getParameter('calendr_end')
+            ?->getValue();
+
+        $this->assertInstanceOf(\DateTime::class, $end);
+        $this->assertSame('2025-11-10 09:00', $end->format('Y-m-d H:i'));
+    }
+
+    /**
+     * @param array<object> $bookings
+     *
+     * @return list<int|null>
+     */
+    private static function getBookingIds(array $bookings): array
+    {
+        return array_map(static fn (Booking $booking): ?int => $booking->id, array_values($bookings));
     }
 
     public function testItWritesTheBoundsInTheDefaultTimezone(): void

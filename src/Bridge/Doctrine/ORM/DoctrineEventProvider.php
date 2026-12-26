@@ -9,7 +9,16 @@ use CalendR\Event\Attribute\EventEnd;
 use CalendR\Event\Exception\InvalidEventBounds;
 use CalendR\Event\Metadata\EventMetadataFactory;
 use CalendR\Event\Provider\ProviderInterface;
+use Doctrine\DBAL\Types\DateImmutableType;
+use Doctrine\DBAL\Types\DateTimeImmutableType;
+use Doctrine\DBAL\Types\DateTimeType;
+use Doctrine\DBAL\Types\DateTimeTzImmutableType;
+use Doctrine\DBAL\Types\DateTimeTzType;
+use Doctrine\DBAL\Types\DateTimeUtcType;
+use Doctrine\DBAL\Types\DateType;
+use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\DBAL\Types\VarDateTimeImmutableType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -30,13 +39,18 @@ final readonly class DoctrineEventProvider implements ProviderInterface
     public const QUERY_BUILDER_METHOD = 'query_builder_method';
 
     /**
-     * The period bounds are immutable dates: the mutable types, which have the same database format, refuse them.
-     * Their names are written here because their constants are deprecated.
+     * The dates that the types, and the custom types that extend them, accept. The first one that matches is used:
+     * in DBAL 3, the immutable types extend the mutable ones.
      */
-    private const IMMUTABLE_TYPES = [
-        'date' => Types::DATE_IMMUTABLE,
-        'datetime' => Types::DATETIME_IMMUTABLE,
-        'datetimetz' => Types::DATETIMETZ_IMMUTABLE,
+    private const DATE_CLASSES = [
+        DateTimeUtcType::class => \DateTime::class,
+        DateImmutableType::class => \DateTimeImmutable::class,
+        DateTimeImmutableType::class => \DateTimeImmutable::class,
+        DateTimeTzImmutableType::class => \DateTimeImmutable::class,
+        VarDateTimeImmutableType::class => \DateTimeImmutable::class,
+        DateType::class => \DateTime::class,
+        DateTimeType::class => \DateTime::class,
+        DateTimeTzType::class => \DateTime::class,
     ];
 
     /**
@@ -84,8 +98,8 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         // Each bound is given to the database the way the field it is compared with is stored.
         $beginType = $this->getParameterType($beginField);
         $queryBuilder
-            ->setParameter('calendr_begin', $begin, $beginType)
-            ->setParameter('calendr_end', self::roundUp($end, $beginType), $beginType);
+            ->setParameter('calendr_begin', $this->convert($begin, $beginType), $beginType)
+            ->setParameter('calendr_end', $this->convert($this->roundUp($end, $beginType), $beginType), $beginType);
 
         if (null === $endField) {
             // Instants: they are in the period if their begin is.
@@ -97,7 +111,7 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         $endType = $this->getParameterType($endField);
         if ($endType !== $beginType) {
             $periodBegin = ':calendr_begin_as_end';
-            $queryBuilder->setParameter('calendr_begin_as_end', $begin, $endType);
+            $queryBuilder->setParameter('calendr_begin_as_end', $this->convert($begin, $endType), $endType);
         }
 
         // [begin, end[ overlap, plus the instants located exactly at the period begin (their end is their begin, or null).
@@ -180,18 +194,44 @@ final readonly class DoctrineEventProvider implements ProviderInterface
      */
     private function getParameterType(string $field): string
     {
-        $type = $this->entityManager->getClassMetadata($this->class)->getTypeOfField($field) ?? Types::DATETIME_IMMUTABLE;
+        return $this->entityManager->getClassMetadata($this->class)->getTypeOfField($field) ?? Types::DATETIME_IMMUTABLE;
+    }
 
-        return self::IMMUTABLE_TYPES[$type] ?? $type;
+    /**
+     * A connection can have its own types, which the global registry does not know.
+     */
+    private function getType(string $name): Type
+    {
+        $configuration = $this->entityManager->getConnection()->getConfiguration();
+
+        // @mago-expect analysis:deprecated-method Before DBAL 4.6, there is only the global registry
+        return method_exists($configuration, 'getTypeProvider') ? $configuration->getTypeProvider()->get($name) : Type::getType($name);
+    }
+
+    /**
+     * The mutable types refuse immutable dates, and the immutable types refuse mutable ones.
+     */
+    private function convert(\DateTimeImmutable $date, string $typeName): \DateTimeInterface
+    {
+        $type = $this->getType($typeName);
+        foreach (self::DATE_CLASSES as $typeClass => $dateClass) {
+            if ($type instanceof $typeClass) {
+                return $dateClass::createFromInterface($date);
+            }
+        }
+
+        return $date;
     }
 
     /**
      * A date field has no time, and the database drops the time of the bound: without rounding the end of the period
      * up, the events of its last day would not be asked for. The event manager filters the extra ones.
      */
-    private static function roundUp(\DateTimeImmutable $end, string $type): \DateTimeImmutable
+    private function roundUp(\DateTimeImmutable $end, string $typeName): \DateTimeImmutable
     {
-        if (Types::DATE_IMMUTABLE !== $type || '00:00:00.000000' === $end->format('H:i:s.u')) {
+        $type = $this->getType($typeName);
+        $isDate = $type instanceof DateImmutableType || $type instanceof DateType;
+        if (!$isDate || '00:00:00.000000' === $end->format('H:i:s.u')) {
             return $end;
         }
 
