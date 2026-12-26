@@ -101,17 +101,19 @@ final class EventTest extends TestCase
         $event = new Event(new \DateTimeImmutable($begin), new \DateTimeImmutable($end));
         $matchingDays = 0;
 
-        foreach (new Month(new \DateTimeImmutable('2025-11-01')) as $day) {
-            if ($day->containsEvent($event)) {
-                ++$matchingDays;
-            }
+        foreach (new Month(new \DateTimeImmutable('2025-11-01')) as $week) {
+            foreach ($week as $day) {
+                if ($day->containsEvent($event)) {
+                    ++$matchingDays;
+                }
 
-            if ($event->isDuring($day)) {
-                $this->assertTrue($day->containsEvent($event), 'An event during a period is contained by this period.');
-            }
+                if ($event->isDuring($day)) {
+                    $this->assertTrue($day->containsEvent($event), 'An event during a period is contained by this period.');
+                }
 
-            if ($event->containsPeriod($day)) {
-                $this->assertTrue($day->containsEvent($event), 'An event containing a period is contained by this period.');
+                if ($event->containsPeriod($day)) {
+                    $this->assertTrue($day->containsEvent($event), 'An event containing a period is contained by this period.');
+                }
             }
         }
 
