@@ -59,6 +59,10 @@ interface PeriodInterface
      *  * Period is during event
      *  * Event begin is during Period
      *  * Event end is during Period.
+     *
+     * Both are [begin, end[ intervals: an event ending exactly at the period begin,
+     * or beginning exactly at the period end, is not contained.
+     * An instant event (begin = end) is contained if the period contains its begin.
      */
     public function containsEvent(EventInterface $event): bool;
 

@@ -223,5 +223,12 @@ final class MonthTest extends TestCase
         yield ['2025-11-01', new \DateTimeImmutable('2025-10-20'), new \DateTimeImmutable('2025-10-25'), false];
         yield ['2025-11-01', new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-11-01'), true];
         yield ['2025-11-01', new \DateTimeImmutable('2025-12-01'), new \DateTimeImmutable('2025-12-01'), false];
+        yield 'ends at period begin' => ['2025-11-01', new \DateTimeImmutable('2025-10-28'), new \DateTimeImmutable('2025-11-01'), false];
+        yield 'ends just after period begin' => ['2025-11-01', new \DateTimeImmutable('2025-10-28'), new \DateTimeImmutable('2025-11-01 00:00:01'), true];
+        yield 'begins at period end' => ['2025-11-01', new \DateTimeImmutable('2025-12-01'), new \DateTimeImmutable('2025-12-03'), false];
+        yield 'begins just before period end' => ['2025-11-01', new \DateTimeImmutable('2025-11-30 23:59:59'), new \DateTimeImmutable('2025-12-03'), true];
+        yield 'same bounds as period' => ['2025-11-01', new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'), true];
+        yield 'period is during event' => ['2025-11-01', new \DateTimeImmutable('2025-10-01'), new \DateTimeImmutable('2026-01-01'), true];
+        yield 'instant inside period' => ['2025-11-01', new \DateTimeImmutable('2025-11-15 10:00'), new \DateTimeImmutable('2025-11-15 10:00'), true];
     }
 }

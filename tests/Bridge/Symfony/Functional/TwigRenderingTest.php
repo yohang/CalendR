@@ -45,6 +45,6 @@ final class TwigRenderingTest extends BaseTestCase
         $crawler = $this->getClient()->request('GET', '/calendar/2025/11');
         $this->assertResponseIsSuccessful();
 
-        $this->assertCount(40, $crawler->filter('td .event'));
+        $this->assertCount(35, $crawler->filter('td .event'));
     }
 }

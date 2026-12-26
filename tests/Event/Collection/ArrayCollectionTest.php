@@ -76,13 +76,15 @@ final class ArrayCollectionTest extends TestCase
     public static function findProvider(): \Iterator
     {
         yield [new \DateTime('2012-05-09T11:56:00'), 1, 0];
+        yield [new \DateTimeImmutable('2012-05-09T11:56:00'), 1, 0];
+        yield [new \DateTimeImmutable('2012-05-09T17:00:00'), 0, null];
         yield [new Day(new \DateTime('2012-05-09')), 1, 0];
         yield [new Day(new \DateTime('2011-05-09')), 0, null];
         yield [new Year(new \DateTime('2012-01-01')), 5, 0];
     }
 
     #[DataProvider('findProvider')]
-    public function testFind(\DateTime|PeriodInterface $index, int $count, ?int $eventIndex): void
+    public function testFind(\DateTimeInterface|PeriodInterface $index, int $count, ?int $eventIndex): void
     {
         $events = $this->collection->find($index);
         $this->assertCount($count, $events);
@@ -92,7 +94,7 @@ final class ArrayCollectionTest extends TestCase
     }
 
     #[DataProvider('findProvider')]
-    public function testHas(\DateTime|PeriodInterface $index, int $count): void
+    public function testHas(\DateTimeInterface|PeriodInterface $index, int $count): void
     {
         $this->assertSame($count > 0, $this->collection->has($index));
     }

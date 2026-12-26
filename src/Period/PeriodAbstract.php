@@ -56,7 +56,15 @@ abstract class PeriodAbstract implements PeriodInterface
     #[\Override]
     public function containsEvent(EventInterface $event): bool
     {
-        return $this->getBegin() <= $event->getEnd() && $this->getEnd() > $event->getBegin();
+        $eventBegin = $event->getBegin();
+        $eventEnd = $event->getEnd();
+
+        // An instant event (begin = end) is a point in time, not an empty interval.
+        if ($eventBegin >= $eventEnd) {
+            return $this->contains($eventBegin);
+        }
+
+        return $this->getBegin() < $eventEnd && $eventBegin < $this->getEnd();
     }
 
     #[\Override]
