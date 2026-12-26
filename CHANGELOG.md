@@ -41,7 +41,7 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
  * [BC break] Periods are equal when they begin at the same instant: `equals()` no longer compares local times
  * [BC break] `IndexedCollection` converts the dates to its timezone, the default one unless given, before it
    indexes them
- * [BC break] `Day`, `Week`, `Month` and `Year` refuse a begin with microseconds
+ * [BC break] `Minute`, `Hour`, `Day`, `Week`, `Month` and `Year` refuse a begin with microseconds, like `Second`
  * [BC break] Removed `EventTrait`, `EventInterface::contains()`, `::containsPeriod()` and `::isDuring()`
  * [BC break] Removed `PeriodInterface::containsEvent()`
  * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait

@@ -37,7 +37,7 @@ final class Minute extends PeriodAbstract implements \IteratorAggregate, \String
     #[\Override]
     public static function isValid(\DateTimeInterface $start): bool
     {
-        return '00' === $start->format('s');
+        return '00.000000' === $start->format('s.u');
     }
 
     #[\Override]
