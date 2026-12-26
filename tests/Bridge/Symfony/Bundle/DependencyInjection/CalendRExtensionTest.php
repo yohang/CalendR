@@ -9,11 +9,11 @@ use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Configuration;
 use CalendR\Calendar;
 use CalendR\DayOfWeek;
 use CalendR\Event\EventManager;
+use CalendR\Period\PeriodFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Definition;
 
 final class CalendRExtensionTest extends TestCase
 {
@@ -40,33 +40,51 @@ final class CalendRExtensionTest extends TestCase
         yield 'enum value' => [5];
     }
 
+    /**
+     * The factory is a public service: it must be configured even when the calendar has not been instantiated.
+     */
     #[DataProvider('provideFirstWeekdays')]
-    public function testItLoads(DayOfWeek|int $firstWeekday): void
+    public function testItConfiguresTheFactoryWithoutTheCalendar(DayOfWeek|int $firstWeekday): void
     {
-        $containerBuilder = $this->createMock(ContainerBuilder::class);
-        $definition = $this->createMock(Definition::class);
+        $container = $this->compileContainer(['periods' => ['default_first_weekday' => $firstWeekday]]);
 
-        $containerBuilder
-            ->expects($this->once())
-            ->method('getReflectionClass')
-            ->with(Configuration::class)
-            ->willReturn(new \ReflectionClass(Configuration::class));
+        $factory = $container->get('calendr.factory');
+        $this->assertInstanceOf(PeriodFactory::class, $factory);
+        $this->assertFalse($container->initialized(Calendar::class));
+        $this->assertSame(DayOfWeek::FRIDAY, $factory->getFirstWeekday());
+    }
 
-        $containerBuilder
-            ->expects($this->once())
-            ->method('getDefinition')
-            ->with(Calendar::class)
-            ->willReturn($definition);
+    public function testTheCalendarUsesTheConfiguredFactory(): void
+    {
+        $container = $this->compileContainer(['periods' => ['default_first_weekday' => DayOfWeek::FRIDAY]]);
 
-        $definition
-            ->expects($this->once())
-            ->method('addMethodCall')
-            ->with('setFirstWeekday', [DayOfWeek::FRIDAY]);
+        $calendar = $container->get(Calendar::class);
+        $this->assertInstanceOf(Calendar::class, $calendar);
+        $this->assertSame($container->get(PeriodFactory::class), $calendar->getFactory());
+        $this->assertSame(DayOfWeek::FRIDAY, $calendar->getFirstWeekday());
+    }
 
-        $configs = ['calendr' => ['periods' => ['default_first_weekday' => $firstWeekday]]];
+    /**
+     * A first weekday chosen at runtime is not reset when the calendar is instantiated.
+     */
+    public function testTheCalendarDoesNotResetTheFactory(): void
+    {
+        $container = $this->compileContainer(['periods' => ['default_first_weekday' => DayOfWeek::FRIDAY]]);
 
-        $extension = new CalendRExtension();
-        $extension->load($configs, $containerBuilder);
+        $factory = $container->get(PeriodFactory::class);
+        $this->assertInstanceOf(PeriodFactory::class, $factory);
+        $factory->setFirstWeekday(DayOfWeek::SUNDAY);
+
+        $container->get(Calendar::class);
+        $this->assertSame(DayOfWeek::SUNDAY, $factory->getFirstWeekday());
+    }
+
+    public function testTheFirstWeekdayIsMondayByDefault(): void
+    {
+        $factory = $this->compileContainer([])->get(PeriodFactory::class);
+
+        $this->assertInstanceOf(PeriodFactory::class, $factory);
+        $this->assertSame(DayOfWeek::MONDAY, $factory->getFirstWeekday());
     }
 
     public function testItValidatesIfInvalidConfig(): void
@@ -85,5 +103,14 @@ final class CalendRExtensionTest extends TestCase
 
         $extension = new CalendRExtension();
         $extension->load($configs, $containerBuilder);
+    }
+
+    private function compileContainer(array $config): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        (new CalendRExtension())->load(['calendr' => $config], $container);
+        $container->compile();
+
+        return $container;
     }
 }

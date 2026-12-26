@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CalendR\Bridge\Symfony\Bundle\DependencyInjection;
 
-use CalendR\Calendar;
 use CalendR\DayOfWeek;
+use CalendR\Period\PeriodFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -26,7 +26,7 @@ final class CalendRExtension extends Extension
         $loader->load('services.php');
 
         $container
-            ->getDefinition(Calendar::class)
-            ->addMethodCall('setFirstWeekday', [$config['periods']['default_first_weekday']]);
+            ->getDefinition(PeriodFactory::class)
+            ->setArgument('$firstWeekday', $config['periods']['default_first_weekday']);
     }
 }

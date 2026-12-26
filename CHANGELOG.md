@@ -29,6 +29,8 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
    the timezone the stored dates are read in
  * Fixed `Range::getNext()` and `Range::getPrevious()` when the bounds are in two timezones
  * Added the `$timezone` argument of `IndexedCollection`
+ * Fixed the `default_first_weekday` option of the Symfony bundle, which was ignored by the `PeriodFactory` service
+   until the `Calendar` service was instantiated
  * Fixed a `TypeError` in `Psr16CacheProvider` when a cache entry expires while it is read
  * [BC break] The end of `Month::getExtendedMonth()` is the first day of the following week (excluded)
  * [BC break] `EventManager::find()` throws a `DuplicateProvider` exception when two providers that come from

@@ -85,6 +85,13 @@ Events and periods are `[begin, end[` intervals everywhere. Compared with 4.0.0:
  * an event whose end is its begin (or null) is an instant: it is in the period that contains its begin, and the
    providers now return it when it is located exactly at the begin of the period.
 
+Symfony bundle
+--------------
+
+ * The `default_first_weekday` option is given to the constructor of the `CalendR\Period\PeriodFactory` service, and
+   no longer to `Calendar::setFirstWeekday()`. If you replace the definition of this service with your own, give it
+   the first weekday yourself.
+
 Doctrine
 --------
 
