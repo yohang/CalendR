@@ -19,6 +19,7 @@ use CalendR\Test\Fixtures\Event\OverridingMethodEvent;
 use CalendR\Test\Fixtures\Event\ParentEvent;
 use CalendR\Test\Fixtures\Event\PrivatePropertyEvent;
 use CalendR\Test\Fixtures\Event\PropertyEvent;
+use CalendR\Test\Fixtures\Event\ShadowingBeginEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
@@ -91,6 +92,15 @@ final class AttributeBoundsExtractorTest extends TestCase
         $this->assertNull($metadata->getEndProperty());
     }
 
+    public function testTheClosestDeclarationOfARedeclaredMemberWins(): void
+    {
+        $metadata = AttributeBoundsExtractor::getMetadata(ChildEvent::class);
+
+        $this->assertNotNull($metadata);
+        $this->assertSame(ParentEvent::class, $metadata->begin->class);
+        $this->assertSame(ChildEvent::class, $metadata->end?->class);
+    }
+
     public function testItDoesNotSupportClassesWithoutAttributes(): void
     {
         $event = new Event(new \DateTimeImmutable('2025-11-02'));
@@ -122,6 +132,14 @@ final class AttributeBoundsExtractorTest extends TestCase
         $this->expectExceptionMessage('Class "CalendR\Test\Fixtures\Event\DuplicateBeginEvent" must have a single #[CalendR\Event\Attribute\EventBegin] attribute, found on: $begin, getBegin().');
 
         $this->extractor->supports(new DuplicateBeginEvent());
+    }
+
+    public function testItRejectsAPrivateBeginInBothAClassAndItsParent(): void
+    {
+        $this->expectException(InvalidEventBounds::class);
+        $this->expectExceptionMessage('Class "CalendR\Test\Fixtures\Event\ShadowingBeginEvent" must have a single #[CalendR\Event\Attribute\EventBegin] attribute, found on: CalendR\Test\Fixtures\Event\ShadowingBeginEvent::$begin, CalendR\Test\Fixtures\Event\ShadowedBeginEvent::$begin.');
+
+        $this->extractor->supports(new ShadowingBeginEvent());
     }
 
     public function testItRejectsAnEndWithoutBegin(): void

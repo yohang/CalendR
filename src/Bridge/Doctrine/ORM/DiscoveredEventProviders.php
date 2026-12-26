@@ -46,12 +46,27 @@ final readonly class DiscoveredEventProviders implements \IteratorAggregate
      */
     private function getEventClasses(): array
     {
-        $item = $this->cache?->getItem(self::CACHE_KEY);
-        if (true === $item?->isHit()) {
+        if (null === $this->cache) {
+            return $this->findEventClasses();
+        }
+
+        $item = $this->cache->getItem(self::CACHE_KEY);
+        if ($item->isHit()) {
             /** @var array<string, array{string, class-string}> */
             return $item->get();
         }
 
+        $classes = $this->findEventClasses();
+        $this->cache->save($item->set($classes));
+
+        return $classes;
+    }
+
+    /**
+     * @return array<string, array{string, class-string}>
+     */
+    private function findEventClasses(): array
+    {
         $classes = [];
         foreach (array_keys($this->registry->getManagerNames()) as $managerName) {
             $manager = $this->registry->getManager($managerName);
@@ -66,10 +81,6 @@ final readonly class DiscoveredEventProviders implements \IteratorAggregate
                     $classes[$attribute->newInstance()->provider ?? $class] = [$managerName, $class];
                 }
             }
-        }
-
-        if (null !== $item) {
-            $this->cache?->save($item->set($classes));
         }
 
         return $classes;

@@ -79,4 +79,18 @@ final class DoctrineEventDiscoveryTest extends BaseTestCase
 
         $this->assertSame([], iterator_to_array(new DiscoveredEventProviders($registry)));
     }
+
+    public function testEntityManagersAreSearchedAfterOtherManagers(): void
+    {
+        /** @var ManagerRegistry $doctrine */
+        $doctrine = self::getContainer()->get('doctrine');
+        $registry = $this->createMock(ManagerRegistry::class);
+        $registry->method('getManagerNames')->willReturn(['documents' => 'doctrine_mongodb.odm.default_document_manager', 'default' => 'doctrine.orm.default_entity_manager']);
+        $registry->method('getManager')->willReturnMap([
+            ['documents', $this->createMock(ObjectManager::class)],
+            ['default', $doctrine->getManager()],
+        ]);
+
+        $this->assertSame(['events', Reminder::class], array_keys(iterator_to_array(new DiscoveredEventProviders($registry))));
+    }
 }

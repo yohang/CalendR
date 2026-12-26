@@ -8,6 +8,7 @@ use App\Entity\Draft;
 use App\Entity\Event;
 use App\Entity\Meeting;
 use App\Entity\Reminder;
+use App\Entity\Task;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
 use CalendR\Event\Exception\InvalidEventBounds;
 use Doctrine\DBAL\Types\Types;
@@ -69,7 +70,7 @@ final class DoctrineEventProviderTest extends BaseTestCase
 
     public function testItAcceptsExplicitFieldsAndRepositoryMethod(): void
     {
-        // Explicit fields: nothing is read from the attributes.
+        // Explicit fields win over the attributes, which are on methods here.
         $provider = new DoctrineEventProvider($this->entityManager, Meeting::class, 'startsAt', 'startsAt');
 
         $this->assertSame(
@@ -83,6 +84,36 @@ final class DoctrineEventProviderTest extends BaseTestCase
             'SELECT e FROM App\Entity\Event e WHERE e.begin < :calendr_end AND (e.begin > :calendr_begin OR e.begin >= :calendr_begin)',
             $provider->getEventsQueryBuilder(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'))->getDQL(),
         );
+    }
+
+    public function testItQueriesEntitiesWithoutAttributes(): void
+    {
+        foreach (['2025-11-09 23:59:59', '2025-11-10 00:00:00', '2025-11-11 00:00:00'] as $dueAt) {
+            $task = new Task();
+            $task->dueAt = new \DateTimeImmutable($dueAt);
+            $this->entityManager->persist($task);
+        }
+        $this->entityManager->flush();
+
+        $begin = new \DateTimeImmutable('2025-11-10');
+        $end = new \DateTimeImmutable('2025-11-11');
+
+        // Without end field, tasks are instants.
+        $provider = new DoctrineEventProvider($this->entityManager, Task::class, 'dueAt');
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Task evt WHERE evt.dueAt >= :calendr_begin AND evt.dueAt < :calendr_end',
+            $provider->getEventsQueryBuilder($begin, $end)->getDQL(),
+        );
+        $this->assertCount(1, $provider->getEvents($begin, $end));
+
+        $provider = new DoctrineEventProvider($this->entityManager, Task::class, 'dueAt', 'dueAt');
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Task evt WHERE evt.dueAt < :calendr_end AND (evt.dueAt > :calendr_begin OR evt.dueAt >= :calendr_begin)',
+            $provider->getEventsQueryBuilder($begin, $end)->getDQL(),
+        );
+        $this->assertCount(1, $provider->getEvents($begin, $end));
     }
 
     public function testEventsWithoutEndFieldAreInstants(): void

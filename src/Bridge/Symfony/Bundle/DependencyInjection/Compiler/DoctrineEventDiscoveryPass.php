@@ -27,7 +27,7 @@ final class DoctrineEventDiscoveryPass implements CompilerPassInterface
         $arguments = [new Reference('doctrine')];
 
         // The discovered classes are cached, except in debug mode where the attributes can change at any time.
-        $debug = $container->hasParameter('kernel.debug') && (bool) $container->getParameter('kernel.debug');
+        $debug = $container->hasParameter('kernel.debug') && true === $container->getParameter('kernel.debug');
         if (!$debug && $container->has('cache.system')) {
             $arguments[] = new Reference('cache.system');
         }

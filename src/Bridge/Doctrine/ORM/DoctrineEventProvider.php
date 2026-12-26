@@ -21,13 +21,8 @@ use Doctrine\ORM\QueryBuilder;
  * The queried fields are the mapped properties that have the #[EventBegin] and #[EventEnd] attributes,
  * unless they are given explicitly.
  */
-final class DoctrineEventProvider implements ProviderInterface
+final readonly class DoctrineEventProvider implements ProviderInterface
 {
-    /**
-     * @var array{string, string|null}|null
-     */
-    private ?array $fields = null;
-
     /**
      * @param class-string $class              the entity class
      * @param string|null  $beginField         the field that holds the begin of the events, guessed from #[EventBegin] if null
@@ -37,11 +32,11 @@ final class DoctrineEventProvider implements ProviderInterface
      *                                         QueryBuilder to add the date conditions to; read from #[AsEvent] if null
      */
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly string $class,
-        private readonly ?string $beginField = null,
-        private readonly ?string $endField = null,
-        private readonly ?string $queryBuilderMethod = null,
+        private EntityManagerInterface $entityManager,
+        private string $class,
+        private ?string $beginField = null,
+        private ?string $endField = null,
+        private ?string $queryBuilderMethod = null,
     ) {
     }
 
@@ -50,7 +45,7 @@ final class DoctrineEventProvider implements ProviderInterface
      */
     public function getEventsQueryBuilder(\DateTimeInterface $begin, \DateTimeInterface $end, array $options = []): QueryBuilder
     {
-        [$beginField, $endField] = $this->fields ??= $this->resolveFields();
+        [$beginField, $endField] = $this->resolveFields();
         $queryBuilder = $this->createQueryBuilder($options);
         $alias = $queryBuilder->getRootAliases()[0] ?? throw new \LogicException(\sprintf('The query builder used to find "%s" events has no root alias.', $this->class));
 
@@ -126,26 +121,15 @@ final class DoctrineEventProvider implements ProviderInterface
      */
     private function resolveFields(): array
     {
-        if (null !== $this->beginField && null !== $this->endField) {
-            return [$this->beginField, $this->endField];
-        }
-
         $bounds = AttributeBoundsExtractor::getMetadata($this->class);
-        $beginField = $this->beginField;
-        if (null === $beginField) {
-            if (null === $bounds) {
-                throw InvalidEventBounds::missingAttribute($this->class, EventBegin::class);
-            }
-
-            $beginField = $this->getMappedField($bounds->getBeginProperty(), EventBegin::class, $bounds->begin->getName());
+        if (null === $bounds) {
+            return [$this->beginField ?? throw InvalidEventBounds::missingAttribute($this->class, EventBegin::class), $this->endField];
         }
 
-        $endField = $this->endField;
-        if (null === $endField && null !== $bounds?->end) {
-            $endField = $this->getMappedField($bounds->getEndProperty(), EventEnd::class, $bounds->end->getName());
-        }
-
-        return [$beginField, $endField];
+        return [
+            $this->beginField ?? $this->getMappedField($bounds->getBeginProperty(), EventBegin::class, $bounds->begin->getName()),
+            $this->endField ?? (null === $bounds->end ? null : $this->getMappedField($bounds->getEndProperty(), EventEnd::class, $bounds->end->getName())),
+        ];
     }
 
     /**
