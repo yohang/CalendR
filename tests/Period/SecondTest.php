@@ -184,11 +184,17 @@ final class SecondTest extends TestCase
 
     public function testIsCurrent(): void
     {
-        $currentSecond = new Second(new \DateTime(date('Y-m-d H:i:s')), $this->prophesize(PeriodFactoryInterface::class)->reveal());
-        $otherSecond = new Second(new \DateTime('1988-11-12 16:00:50'), $this->prophesize(PeriodFactoryInterface::class)->reveal());
+        $factory = $this->prophesize(PeriodFactoryInterface::class)->reveal();
 
-        $this->assertTrue($currentSecond->isCurrent());
-        $this->assertFalse($otherSecond->isCurrent());
+        // The clock can tick between the creation of the second and the call to isCurrent(): the answer is only
+        // kept when the clock still shows the same second afterwards.
+        do {
+            $now = date('Y-m-d H:i:s');
+            $isCurrent = (new Second(new \DateTime($now), $factory))->isCurrent();
+        } while (date('Y-m-d H:i:s') !== $now);
+
+        $this->assertTrue($isCurrent);
+        $this->assertFalse((new Second(new \DateTime('1988-11-12 16:00:50'), $factory))->isCurrent());
     }
 
     public static function providerIncludes(): \Iterator
