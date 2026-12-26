@@ -23,10 +23,20 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
    (date fields, custom types)
  * Fixed `Month::getExtendedMonth()`, which did not contain the last day of the last week of the month
  * Fixed `Range::equals()`, which only compared the begins
+ * Fixed the days, weeks, months and years of the timezones where daylight saving time starts at midnight
+   (`NotADay` was thrown): a day begins with its first instant, which is 01:00 when 00:00 does not exist
+ * Fixed `DoctrineEventProvider` for the periods that are not in the default timezone: the bounds are written in
+   the timezone the stored dates are read in
+ * Fixed `Range::getNext()` and `Range::getPrevious()` when the bounds are in two timezones
+ * Added the `$timezone` argument of `IndexedCollection`
  * Fixed a `TypeError` in `Psr16CacheProvider` when a cache entry expires while it is read
  * [BC break] The end of `Month::getExtendedMonth()` is the first day of the following week (excluded)
  * [BC break] `EventManager::find()` throws a `DuplicateProvider` exception when two providers that come from
    provider sources have the same name
+ * [BC break] Periods are equal when they begin at the same instant: `equals()` no longer compares local times
+ * [BC break] `IndexedCollection` converts the dates to its timezone, the default one unless given, before it
+   indexes them
+ * [BC break] `Day`, `Week`, `Month` and `Year` refuse a begin with microseconds
  * [BC break] Removed `EventTrait`, `EventInterface::contains()`, `::containsPeriod()` and `::isDuring()`
  * [BC break] Removed `PeriodInterface::containsEvent()`
  * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait

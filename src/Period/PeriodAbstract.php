@@ -26,7 +26,7 @@ abstract class PeriodAbstract implements PeriodInterface
         }
 
         $this->begin = \DateTimeImmutable::createFromInterface($begin);
-        $this->end = $this->begin->add($this->getDateInterval());
+        $this->end = static::align($this->begin->add($this->getDateInterval()));
     }
 
     #[\Override]
@@ -40,7 +40,7 @@ abstract class PeriodAbstract implements PeriodInterface
     {
         return
             $period instanceof static
-            && $this->begin->format('Y-m-d-H-i-s') === $period->getBegin()->format('Y-m-d-H-i-s');
+            && self::formatInstant($this->begin) === self::formatInstant($period->getBegin());
     }
 
     #[\Override]
@@ -81,7 +81,7 @@ abstract class PeriodAbstract implements PeriodInterface
     #[\Override]
     public function getPrevious(): PeriodInterface
     {
-        $start = $this->begin->sub(static::getDateInterval());
+        $start = static::align($this->begin->sub(static::getDateInterval()));
 
         // @mago-expect analysis:unsafe-instantiation
         return new static($start, $this->factory);
@@ -97,6 +97,22 @@ abstract class PeriodAbstract implements PeriodInterface
     public function getEnd(): \DateTimeImmutable
     {
         return $this->end;
+    }
+
+    /**
+     * Moves a computed bound to the instant a period of this kind can begin at.
+     */
+    protected static function align(\DateTimeImmutable $date): \DateTimeImmutable
+    {
+        return $date;
+    }
+
+    /**
+     * Instants are compared in UTC: the same local time in two timezones is not the same instant.
+     */
+    final protected static function formatInstant(\DateTimeInterface $date): string
+    {
+        return \DateTimeImmutable::createFromInterface($date)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d-H-i-s');
     }
 
     protected function getFactory(): PeriodFactoryInterface

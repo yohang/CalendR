@@ -221,6 +221,36 @@ $manager->addProvider('meetings', new DoctrineEventProvider($entityManager, Meet
 * A hooked property must be backed to be mapped, and the query compares the stored value: a `get` hook that
   changes the date makes the query and CalendR disagree.
 
+### 4. Timezones
+
+A period lives in the timezone of the date it is built from. The integer forms, like `$calendar->getMonth(2025, 1)`,
+use the default timezone of PHP; give a date to choose another one:
+
+```php
+<?php
+
+$paris = new \DateTimeZone('Europe/Paris');
+$month = $calendar->getMonth(new \DateTimeImmutable('2025-01-01', $paris));
+```
+
+* Periods and events are compared as instants: an event that begins at 23:30 UTC belongs to the next day of a
+  calendar in Paris. Two periods are equal when they begin at the same instant, whatever their timezones.
+* A day begins with its first instant. Where daylight saving time starts at midnight (Chile, Egypt, Lebanon, Cuba,
+  the Azores...), 00:00 does not exist on that day and the day begins at 01:00. A day lasts 23 or 25 hours when the
+  time changes.
+* `IndexedCollection` indexes the events by day in the default timezone of PHP. Give it the timezone of your
+  calendar when it is another one: `new IndexedCollection(timezone: $paris)`.
+* `DoctrineEventProvider` compares the period with the stored values in the default timezone of PHP, the one
+  Doctrine reads the dates in. A date field without time is midnight in this timezone.
+
+Known limits:
+
+* `getDatePeriod()` is the `DatePeriod` of PHP: after a day that begins at 01:00, its dates are at 01:00 too.
+  Iterate over the period, or use `Month::getDays()`.
+* Where the time changes by less than an hour (Australia/Lord_Howe), iterating over the hours of the day of the
+  change throws a `NotAnHour` exception.
+* Where the time goes back at midnight, 00:00 happens twice: a day built from the second one misses its first hour.
+
 ## 🧩 Symfony & Twig Integration
 
 If you use Symfony (7.4 or newer), the bundle is automatically configured.

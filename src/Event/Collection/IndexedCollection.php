@@ -30,7 +30,8 @@ final class IndexedCollection implements CollectionInterface, \IteratorAggregate
 
     /**
      * The function used to index events.
-     * Takes a \DateTimeInterface in parameter and must return an array index for this value.
+     * Takes a \DateTimeInterface in parameter, converted to the timezone of the collection, and must return
+     * an array index for this value.
      *
      * By default:
      * ```php
@@ -44,14 +45,24 @@ final class IndexedCollection implements CollectionInterface, \IteratorAggregate
     private $indexFunction;
 
     /**
+     * The timezone the dates are converted to before they are indexed.
+     */
+    private readonly \DateTimeZone $timezone;
+
+    /**
      * @param list<object>                             $events
      * @param callable(\DateTimeInterface):string|null $callable
+     * @param \DateTimeZone|null                       $timezone the timezone of the index: an event and a period are
+     *                                                           on the same day when they are in this timezone;
+     *                                                           the default timezone if null
      */
     public function __construct(
         array $events = [],
         ?callable $callable = null,
         private readonly EventMatcher $matcher = new EventMatcher(),
+        ?\DateTimeZone $timezone = null,
     ) {
+        $this->timezone = $timezone ?? new \DateTimeZone(date_default_timezone_get());
         $this->indexFunction = $callable ?? static fn (\DateTimeInterface $dateTime): string => $dateTime->format('Y-m-d');
 
         foreach ($events as $event) {
@@ -129,7 +140,7 @@ final class IndexedCollection implements CollectionInterface, \IteratorAggregate
     {
         $function = $this->indexFunction;
 
-        return $function(\DateTimeImmutable::createFromInterface($dateTime));
+        return $function(\DateTimeImmutable::createFromInterface($dateTime)->setTimezone($this->timezone));
     }
 
     #[\Override]

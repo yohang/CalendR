@@ -10,6 +10,8 @@ namespace CalendR\Period;
  */
 final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringable, IterablePeriod
 {
+    use DayAligned;
+
     #[\Override]
     public function getDatePeriod(): \DatePeriod
     {
@@ -23,9 +25,12 @@ final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringa
      */
     public function getDays(): array
     {
+        // Not from the DatePeriod: after a day that does not begin at midnight, its dates do not either.
         $days = [];
-        foreach ($this->getDatePeriod() as $date) {
-            $days[] = $this->getFactory()->createDay($date);
+        $day = $this->getFactory()->createDay($this->begin);
+        while ($this->contains($day->getBegin())) {
+            $days[] = $day;
+            $day = $this->getFactory()->createDay($day->getEnd());
         }
 
         return $days;
@@ -48,7 +53,7 @@ final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringa
     {
         return $this->getFactory()->createRange(
             $this->getFirstDayOfFirstWeek(),
-            $this->getLastDayOfLastWeek()->add(new \DateInterval('P1D')),
+            self::align($this->getLastDayOfLastWeek()->add(new \DateInterval('P1D'))),
         );
     }
 
@@ -58,9 +63,9 @@ final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringa
      */
     public function getLastDayOfLastWeek(): \DateTimeImmutable
     {
-        $lastDay = $this->end->sub(new \DateInterval('P1D'));
+        $lastDay = self::align($this->end->sub(new \DateInterval('P1D')));
 
-        return $this->getFactory()->findFirstDayOfWeek($lastDay)->add(new \DateInterval('P6D'));
+        return self::align($this->getFactory()->findFirstDayOfWeek($lastDay)->add(new \DateInterval('P6D')));
     }
 
     #[\Override]
@@ -83,7 +88,7 @@ final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringa
     #[\Override]
     public static function isValid(\DateTimeInterface $start): bool
     {
-        return '01 00:00:00' === $start->format('d H:i:s');
+        return '01' === $start->format('d') && self::isDayStart($start);
     }
 
     #[\Override]

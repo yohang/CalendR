@@ -79,6 +79,9 @@ final class PeriodFactory implements PeriodFactoryInterface
         $day = \DateTimeImmutable::createFromInterface($dateTime);
         $delta = ((int) $day->format('w') - $this->getFirstWeekday()->value + 7) % 7;
 
-        return $day->sub(new \DateInterval(\sprintf('P%sD', $delta)));
+        $first = $day->sub(new \DateInterval(\sprintf('P%sD', $delta)));
+
+        // The first day of the week of a day begin is a day begin: days do not all begin at the same time.
+        return Day::isValid($day) ? $first->setTime(0, 0) : $first;
     }
 }

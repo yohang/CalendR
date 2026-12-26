@@ -51,12 +51,14 @@ final class RangeTest extends TestCase
     {
         $range = new Range(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-03'), $this->prophesize(PeriodFactoryInterface::class)->reveal());
         $this->assertSame('2012-01-03', $range->getNext()->getBegin()->format('Y-m-d'));
+        $this->assertSame('2012-01-05', $range->getNext()->getEnd()->format('Y-m-d'));
     }
 
     public function testGetPrevious(): void
     {
         $range = new Range(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-03'), $this->prophesize(PeriodFactoryInterface::class)->reveal());
         $this->assertSame('2011-12-30', $range->getPrevious()->getBegin()->format('Y-m-d'));
+        $this->assertSame('2012-01-01', $range->getPrevious()->getEnd()->format('Y-m-d'));
     }
 
     public function testGetDatePeriod(): void

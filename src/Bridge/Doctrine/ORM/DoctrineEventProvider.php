@@ -68,12 +68,16 @@ final readonly class DoctrineEventProvider implements ProviderInterface
         $expr = $queryBuilder->expr();
         $eventBegin = $alias.'.'.$beginField;
 
+        // The database values are read in the default timezone: the bounds are written in it too.
+        $timezone = new \DateTimeZone(date_default_timezone_get());
+        $begin = \DateTimeImmutable::createFromInterface($begin)->setTimezone($timezone);
+        $end = \DateTimeImmutable::createFromInterface($end)->setTimezone($timezone);
+
         // Each bound is given to the database the way the field it is compared with is stored.
-        $begin = \DateTimeImmutable::createFromInterface($begin);
         $beginType = $this->getParameterType($beginField);
         $queryBuilder
             ->setParameter('calendr_begin', $begin, $beginType)
-            ->setParameter('calendr_end', self::roundUp(\DateTimeImmutable::createFromInterface($end), $beginType), $beginType);
+            ->setParameter('calendr_end', self::roundUp($end, $beginType), $beginType);
 
         if (null === $endField) {
             // Instants: they are in the period if their begin is.
@@ -158,7 +162,7 @@ final readonly class DoctrineEventProvider implements ProviderInterface
             return $end;
         }
 
-        return $end->setTime(0, 0)->modify('+1 day');
+        return $end->modify('+1 day')->setTime(0, 0);
     }
 
     /**
