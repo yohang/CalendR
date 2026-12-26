@@ -7,7 +7,9 @@ namespace CalendR\Test\Bridge\Symfony\Bundle;
 use CalendR\Bridge\Symfony\Bundle\CalendRBundle;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\DoctrineEventDiscoveryPass;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\EventProviderPass;
+use CalendR\DayOfWeek;
 use CalendR\Event\Provider\ProviderInterface;
+use CalendR\Period\PeriodFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -42,5 +44,23 @@ final class CalendRBundleTest extends TestCase
         $this->assertSame([EventProviderPass::class, DoctrineEventDiscoveryPass::class], $passes);
 
         $this->assertInstanceOf(Bundle::class, $bundle);
+    }
+
+    /**
+     * The configuration is loaded the way the kernel does it: the key is the alias of the extension of the bundle.
+     */
+    public function testItIsConfiguredWithTheCalendrKey(): void
+    {
+        $extension = (new CalendRBundle())->getContainerExtension();
+        $this->assertNotNull($extension);
+
+        $container = new ContainerBuilder();
+        $container->registerExtension($extension);
+        $container->loadFromExtension('calendr', ['periods' => ['default_first_weekday' => 5]]);
+        $container->compile();
+
+        $factory = $container->get(PeriodFactory::class);
+        $this->assertInstanceOf(PeriodFactory::class, $factory);
+        $this->assertSame(DayOfWeek::FRIDAY, $factory->getFirstWeekday());
     }
 }

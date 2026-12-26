@@ -88,6 +88,15 @@ Events and periods are `[begin, end[` intervals everywhere. Compared with 4.0.0:
 Symfony bundle
 --------------
 
+ * The configuration key is `calendr` instead of `calend_r`:
+
+   ```diff
+   -calend_r:
+   +calendr:
+        periods:
+            default_first_weekday: 1
+   ```
+
  * The `default_first_weekday` option is given to the constructor of the `CalendR\Period\PeriodFactory` service, and
    no longer to `Calendar::setFirstWeekday()`. If you replace the definition of this service with your own, give it
    the first weekday yourself.
