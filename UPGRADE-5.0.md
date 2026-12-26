@@ -53,6 +53,10 @@ Periods
 
  * `PeriodInterface::containsEvent()` is removed, use `EventMatcher::overlaps()`. Custom periods can drop it.
 
+ * `Month::getExtendedMonth()` is a `[begin, end[` interval like the other periods: its end is the first day of the
+   week that follows the last week of the month, and no longer the last day of this week. To display the last day,
+   use `Month::getLastDayOfLastWeek()`.
+
 Interval rules
 --------------
 
@@ -108,3 +112,6 @@ Doctrine
    `$eventManager->addProvider('meetings', new DoctrineEventProvider($entityManager, Meeting::class))`.
 
  * `getEventsQueryBuilder()` and `getEventsQuery()` are available on `DoctrineEventProvider`.
+
+ * Two entities cannot have the same `provider` name in `#[AsEvent]`: `EventManager::find()` throws a
+   `DuplicateProvider` exception.

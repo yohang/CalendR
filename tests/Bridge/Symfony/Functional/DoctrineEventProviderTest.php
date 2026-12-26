@@ -6,11 +6,16 @@ namespace CalendR\Test\Bridge\Symfony\Functional;
 
 use App\Entity\Draft;
 use App\Entity\Event;
+use App\Entity\Holiday;
 use App\Entity\Meeting;
 use App\Entity\Reminder;
 use App\Entity\Task;
 use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
+use CalendR\Event\EventManager;
 use CalendR\Event\Exception\InvalidEventBounds;
+use CalendR\Period\Day;
+use CalendR\Period\Hour;
+use CalendR\Period\PeriodInterface;
 use CalendR\Test\Fixtures\Event\DiscoverableEvent;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -57,6 +62,100 @@ final class DoctrineEventProviderTest extends BaseTestCase
         $this->assertSame(Types::DATETIME_IMMUTABLE, $end?->getType());
 
         $this->assertSame($queryBuilder->getDQL(), $provider->getEventsQuery(new \DateTime('2025-11-01'), new \DateTime('2025-12-01'))->getDQL());
+    }
+
+    public function testItBindsTheBoundsWithTheTypeOfTheFields(): void
+    {
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10 08:00'), new \DateTime('2025-11-10 09:00'));
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Holiday evt WHERE evt.startsOn < :calendr_end AND (evt.endsOn > :calendr_begin OR evt.startsOn >= :calendr_begin)',
+            $queryBuilder->getDQL(),
+        );
+        $this->assertCount(2, $queryBuilder->getParameters());
+
+        // The mutable date type refuses immutable dates: its immutable twin is used.
+        $begin = $queryBuilder->getParameter('calendr_begin');
+        $this->assertEquals(new \DateTimeImmutable('2025-11-10 08:00'), $begin?->getValue());
+        $this->assertSame(Types::DATE_IMMUTABLE, $begin?->getType());
+
+        // No time in a date field: the end is rounded up to the next day.
+        $end = $queryBuilder->getParameter('calendr_end');
+        $this->assertEquals(new \DateTimeImmutable('2025-11-11'), $end?->getValue());
+        $this->assertSame(Types::DATE_IMMUTABLE, $end?->getType());
+
+        // ... unless it is already a day.
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10'), new \DateTime('2025-11-11'));
+        $this->assertEquals(new \DateTimeImmutable('2025-11-11'), $queryBuilder->getParameter('calendr_end')?->getValue());
+    }
+
+    public function testItUsesAnotherParameterWhenTheFieldsHaveDifferentTypes(): void
+    {
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class, endField: 'reopensAt'))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10 08:00'), new \DateTime('2025-11-10 09:00'));
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Holiday evt WHERE evt.startsOn < :calendr_end AND (evt.reopensAt > :calendr_begin_as_end OR evt.startsOn >= :calendr_begin)',
+            $queryBuilder->getDQL(),
+        );
+        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('calendr_begin')?->getType());
+        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('calendr_end')?->getType());
+
+        $begin = $queryBuilder->getParameter('calendr_begin_as_end');
+        $this->assertEquals(new \DateTimeImmutable('2025-11-10 08:00'), $begin?->getValue());
+        $this->assertSame(Types::DATETIME_IMMUTABLE, $begin?->getType());
+    }
+
+    public function testItBindsDatesAndTimesWhenTheTypeOfTheFieldIsUnknown(): void
+    {
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Task::class, 'notMapped'))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10 08:00'), new \DateTime('2025-11-10 09:00'));
+
+        $this->assertSame(Types::DATETIME_IMMUTABLE, $queryBuilder->getParameter('calendr_begin')?->getType());
+        $this->assertEquals(new \DateTimeImmutable('2025-11-10 09:00'), $queryBuilder->getParameter('calendr_end')?->getValue());
+    }
+
+    public function testItFindsTheEventsStoredInDateFields(): void
+    {
+        $dayOff = new Holiday();
+        $dayOff->startsOn = new \DateTime('2025-11-10');
+
+        $bridge = new Holiday();
+        $bridge->startsOn = new \DateTime('2025-11-10');
+        $bridge->endsOn = new \DateTimeImmutable('2025-11-12');
+        $bridge->reopensAt = new \DateTimeImmutable('2025-11-12 08:00');
+
+        $this->entityManager->persist($dayOff);
+        $this->entityManager->persist($bridge);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $manager = new EventManager(['holidays' => new DoctrineEventProvider($this->entityManager, Holiday::class)]);
+        $find = static fn (PeriodInterface $period): array => array_map(
+            static fn (Holiday $holiday): ?int => $holiday->id,
+            $manager->find($period)->all(),
+        );
+
+        // The first day of the period is not lost.
+        $this->assertSame([$dayOff->id, $bridge->id], $find(new Day(new \DateTimeImmutable('2025-11-10'))));
+        $this->assertSame([$bridge->id], $find(new Day(new \DateTimeImmutable('2025-11-11'))));
+        $this->assertSame([], $find(new Day(new \DateTimeImmutable('2025-11-12'))));
+        $this->assertSame([], $find(new Day(new \DateTimeImmutable('2025-11-09'))));
+
+        // Periods that are shorter than a day.
+        $this->assertSame([$dayOff->id, $bridge->id], $find(new Hour(new \DateTimeImmutable('2025-11-10 00:00'))));
+        $this->assertSame([$bridge->id], $find(new Hour(new \DateTimeImmutable('2025-11-10 08:00'))));
+        $this->assertSame([$bridge->id], $find(new Hour(new \DateTimeImmutable('2025-11-11 23:00'))));
+        $this->assertSame([], $find(new Hour(new \DateTimeImmutable('2025-11-12 00:00'))));
+
+        // A date field for the begin, a date and time field for the end.
+        $provider = new DoctrineEventProvider($this->entityManager, Holiday::class, endField: 'reopensAt');
+        $ids = static fn (array $holidays): array => array_map(static fn (Holiday $holiday): ?int => $holiday->id, $holidays);
+
+        $this->assertSame([$bridge->id], $ids($provider->getEvents(new \DateTimeImmutable('2025-11-12 07:00'), new \DateTimeImmutable('2025-11-12 08:00'))));
+        $this->assertSame([], $ids($provider->getEvents(new \DateTimeImmutable('2025-11-12 08:00'), new \DateTimeImmutable('2025-11-12 09:00'))));
     }
 
     public function testItGivesTheOptionsToTheRepositoryMethod(): void

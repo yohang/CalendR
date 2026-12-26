@@ -39,9 +39,9 @@ final class Psr16CacheProviderTest extends TestCase
 
         $this->cache
             ->expects($this->once())
-            ->method('has')
+            ->method('get')
             ->with(md5(serialize([$begin, $end, []])))
-            ->willReturn(false);
+            ->willReturn(null);
 
         $this->cache
             ->expects($this->once())
@@ -69,11 +69,7 @@ final class Psr16CacheProviderTest extends TestCase
         $end = clone $begin;
         $end->add(new \DateInterval('P1M'));
 
-        $this->cache
-            ->expects($this->once())
-            ->method('has')
-            ->with(md5(serialize([$begin, $end, []])))
-            ->willReturn(true);
+        $this->cache->expects($this->never())->method('has');
 
         $this->cache
             ->expects($this->once())
@@ -93,12 +89,6 @@ final class Psr16CacheProviderTest extends TestCase
         $begin = new \DateTime();
         $end = clone $begin;
         $end->add(new \DateInterval('P1M'));
-
-        $this->cache
-            ->expects($this->once())
-            ->method('has')
-            ->with('ns.'.md5(serialize([$begin, $end, []])))
-            ->willReturn(true);
 
         $this->cache
             ->expects($this->once())
@@ -125,9 +115,9 @@ final class Psr16CacheProviderTest extends TestCase
 
         $this->cache
             ->expects($this->once())
-            ->method('has')
+            ->method('get')
             ->with('ns.'.md5(serialize([$begin, $end, []])))
-            ->willReturn(false);
+            ->willReturn(null);
 
         $this->cache
             ->expects($this->once())

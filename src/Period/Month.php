@@ -41,12 +41,15 @@ final class Month extends PeriodAbstract implements \IteratorAggregate, \Stringa
     }
 
     /**
-     * Returns a Range period beginning at the first day of first week of this month,
-     * and ending at the last day of the last week of this month.
+     * Returns a Range period that covers all the weeks of this month: from the first day of its first week
+     * to the first day of the week that follows its last week (excluded).
      */
     public function getExtendedMonth(): PeriodInterface
     {
-        return $this->getFactory()->createRange($this->getFirstDayOfFirstWeek(), $this->getLastDayOfLastWeek());
+        return $this->getFactory()->createRange(
+            $this->getFirstDayOfFirstWeek(),
+            $this->getLastDayOfLastWeek()->add(new \DateInterval('P1D')),
+        );
     }
 
     /**

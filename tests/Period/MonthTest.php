@@ -158,7 +158,19 @@ final class MonthTest extends TestCase
 
         $extendedMonth = $month->getExtendedMonth();
         $this->assertSame('2025-10-27', $extendedMonth->getBegin()->format('Y-m-d'));
-        $this->assertSame('2025-11-30', $extendedMonth->getEnd()->format('Y-m-d'));
+        $this->assertSame('2025-12-01', $extendedMonth->getEnd()->format('Y-m-d'));
+        $this->assertTrue($extendedMonth->contains(new \DateTimeImmutable('2025-11-30 23:59:59')));
+        $this->assertFalse($extendedMonth->contains(new \DateTimeImmutable('2025-12-01')));
+    }
+
+    #[DataProvider('providerGetFirstDayOfFirstWeekAndLastDayOfLastWeek')]
+    public function testExtendedMonthCoversTheWeeksOfTheMonth(Month $month): void
+    {
+        $weeks = iterator_to_array($month, false);
+        $extendedMonth = $month->getExtendedMonth();
+
+        $this->assertEquals($weeks[0]->getBegin(), $extendedMonth->getBegin());
+        $this->assertEquals(end($weeks)->getEnd(), $extendedMonth->getEnd());
     }
 
     public function testGetNext(): void
