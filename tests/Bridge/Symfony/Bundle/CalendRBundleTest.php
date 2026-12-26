@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CalendR\Test\Bridge\Symfony\Bundle;
 
 use CalendR\Bridge\Symfony\Bundle\CalendRBundle;
+use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\DoctrineEventDiscoveryPass;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\EventProviderPass;
 use CalendR\Event\Provider\ProviderInterface;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +24,15 @@ final class CalendRBundleTest extends TestCase
             ->onlyMethods(array_merge(['addCompilerPass'], $hasAutoconfiguration ? ['registerForAutoconfiguration'] : []))
             ->getMock();
 
-        $container->expects($this->once())->method('addCompilerPass')->with($this->isInstanceOf(EventProviderPass::class));
+        $passes = [];
+        $container
+            ->expects($this->exactly(2))
+            ->method('addCompilerPass')
+            ->willReturnCallback(static function (object $pass) use (&$passes, $container): ContainerBuilder {
+                $passes[] = $pass::class;
+
+                return $container;
+            });
 
         if ($hasAutoconfiguration) {
             $providerChildDefinition = $this->createMock(ChildDefinition::class);
@@ -33,6 +42,8 @@ final class CalendRBundleTest extends TestCase
 
         $bundle = new CalendRBundle();
         $bundle->build($container);
+
+        $this->assertSame([EventProviderPass::class, DoctrineEventDiscoveryPass::class], $passes);
 
         $this->assertInstanceOf(Bundle::class, $bundle);
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace CalendR\Period;
 
-use CalendR\Event\EventInterface;
-
 /**
  * Interface that all Periods must implement.
  */
@@ -38,6 +36,8 @@ interface PeriodInterface
 
     /**
      * Returns the period as a DatePeriod.
+     *
+     * @return \DatePeriod<\DateTimeImmutable, \DateTimeImmutable>
      */
     public function getDatePeriod(): \DatePeriod;
 
@@ -51,20 +51,6 @@ interface PeriodInterface
      * given as argument.
      */
     public function includes(self $period, bool $strict = true): bool;
-
-    /**
-     * Returns if $event is during this period.
-     * Non-strict. Must return true if :
-     *  * Event is during period
-     *  * Period is during event
-     *  * Event begin is during Period
-     *  * Event end is during Period.
-     *
-     * Both are [begin, end[ intervals: an event ending exactly at the period begin,
-     * or beginning exactly at the period end, is not contained.
-     * An instant event (begin = end) is contained if the period contains its begin.
-     */
-    public function containsEvent(EventInterface $event): bool;
 
     /**
      * Format the period to a string.

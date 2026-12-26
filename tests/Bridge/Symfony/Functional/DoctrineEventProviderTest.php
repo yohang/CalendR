@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CalendR\Test\Bridge\Symfony\Functional;
+
+use App\Entity\Draft;
+use App\Entity\Event;
+use App\Entity\Meeting;
+use App\Entity\Reminder;
+use CalendR\Bridge\Doctrine\ORM\DoctrineEventProvider;
+use CalendR\Event\Exception\InvalidEventBounds;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
+
+final class DoctrineEventProviderTest extends BaseTestCase
+{
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->entityManager = self::getContainer()->get('doctrine')->getManager();
+    }
+
+    public function testItReturnsEvents(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class);
+
+        $this->assertCount(6, $provider->getEvents(new \DateTimeImmutable('2024-11-01'), new \DateTimeImmutable('2026-12-01')));
+        $this->assertCount(2, $provider->getEvents(new \DateTimeImmutable('2024-11-01'), new \DateTimeImmutable('2025-11-02')));
+        $this->assertCount(1, $provider->getEvents(new \DateTimeImmutable('2025-11-25'), new \DateTimeImmutable('2025-12-31')));
+        $this->assertCount(0, $provider->getEvents(new \DateTimeImmutable('2026-11-25'), new \DateTimeImmutable('2026-12-31')));
+    }
+
+    public function testItGuessesFieldsAndBaseQueryFromAttributes(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class);
+        $queryBuilder = $provider->getEventsQueryBuilder(new \DateTime('2025-11-01'), new \DateTime('2025-12-01'));
+
+        $this->assertSame(
+            'SELECT e FROM App\Entity\Event e WHERE e.begin < :calendr_end AND (e.end > :calendr_begin OR e.begin >= :calendr_begin)',
+            $queryBuilder->getDQL(),
+        );
+
+        $begin = $queryBuilder->getParameter('calendr_begin');
+        $this->assertEquals(new \DateTimeImmutable('2025-11-01'), $begin?->getValue());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $begin?->getValue());
+        $this->assertSame(Types::DATETIME_IMMUTABLE, $begin?->getType());
+
+        $end = $queryBuilder->getParameter('calendr_end');
+        $this->assertEquals(new \DateTimeImmutable('2025-12-01'), $end?->getValue());
+        $this->assertInstanceOf(\DateTimeImmutable::class, $end?->getValue());
+        $this->assertSame(Types::DATETIME_IMMUTABLE, $end?->getType());
+
+        $this->assertSame($queryBuilder->getDQL(), $provider->getEventsQuery(new \DateTime('2025-11-01'), new \DateTime('2025-12-01'))->getDQL());
+    }
+
+    public function testItGivesTheOptionsToTheRepositoryMethod(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class);
+        $begin = new \DateTimeImmutable('2024-11-01');
+        $end = new \DateTimeImmutable('2026-12-01');
+
+        $this->assertCount(6, $provider->getEvents($begin, $end));
+        $this->assertCount(2, $provider->getEvents($begin, $end, ['max_id' => 2]));
+    }
+
+    public function testItAcceptsExplicitFieldsAndRepositoryMethod(): void
+    {
+        // Explicit fields: nothing is read from the attributes.
+        $provider = new DoctrineEventProvider($this->entityManager, Meeting::class, 'startsAt', 'startsAt');
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Meeting evt WHERE evt.startsAt < :calendr_end AND (evt.startsAt > :calendr_begin OR evt.startsAt >= :calendr_begin)',
+            $provider->getEventsQueryBuilder(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'))->getDQL(),
+        );
+
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, endField: 'begin');
+
+        $this->assertSame(
+            'SELECT e FROM App\Entity\Event e WHERE e.begin < :calendr_end AND (e.begin > :calendr_begin OR e.begin >= :calendr_begin)',
+            $provider->getEventsQueryBuilder(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'))->getDQL(),
+        );
+    }
+
+    public function testEventsWithoutEndFieldAreInstants(): void
+    {
+        foreach (['2025-11-09 23:59:59', '2025-11-10 00:00:00', '2025-11-10 12:00:00', '2025-11-11 00:00:00'] as $at) {
+            $reminder = new Reminder();
+            $reminder->at = new \DateTimeImmutable($at);
+            $this->entityManager->persist($reminder);
+        }
+        $this->entityManager->flush();
+
+        $provider = new DoctrineEventProvider($this->entityManager, Reminder::class);
+        $begin = new \DateTimeImmutable('2025-11-10');
+        $end = new \DateTimeImmutable('2025-11-11');
+
+        $this->assertSame(
+            'SELECT evt FROM App\Entity\Reminder evt WHERE evt.at >= :calendr_begin AND evt.at < :calendr_end',
+            $provider->getEventsQueryBuilder($begin, $end)->getDQL(),
+        );
+        $this->assertSame(
+            ['2025-11-10 00:00:00', '2025-11-10 12:00:00'],
+            array_map(static fn (Reminder $reminder): string => $reminder->at->format('Y-m-d H:i:s'), $provider->getEvents($begin, $end)),
+        );
+    }
+
+    public function testItFailsWhenTheBeginIsNotAMappedField(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Meeting::class);
+
+        $this->expectException(InvalidEventBounds::class);
+        $this->expectExceptionMessage('Unable to guess the field to query for "App\Entity\Meeting": #[CalendR\Event\Attribute\EventBegin] is on "getBegin", which is not a mapped field. Give the field name explicitly.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenTheEndIsNotAMappedField(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Meeting::class, 'startsAt');
+
+        $this->expectException(InvalidEventBounds::class);
+        $this->expectExceptionMessage('Unable to guess the field to query for "App\Entity\Meeting": #[CalendR\Event\Attribute\EventEnd] is on "getEnd", which is not a mapped field. Give the field name explicitly.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenAnAttributeIsOnAPropertyThatIsNotMapped(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Draft::class);
+
+        $this->expectException(InvalidEventBounds::class);
+        $this->expectExceptionMessage('Unable to guess the field to query for "App\Entity\Draft": #[CalendR\Event\Attribute\EventBegin] is on "at", which is not a mapped field. Give the field name explicitly.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWithoutFieldNorAttribute(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, \stdClass::class);
+
+        $this->expectException(InvalidEventBounds::class);
+        $this->expectExceptionMessage('Class "stdClass" has no property or method with the #[CalendR\Event\Attribute\EventBegin] attribute.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenTheRepositoryMethodDoesNotExist(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: 'missing');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The repository of "App\Entity\Event" has no "missing()" method ("App\Repository\EventRepository").');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenTheRepositoryMethodDoesNotReturnAQueryBuilder(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: 'notAQueryBuilder');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('"App\Repository\EventRepository::notAQueryBuilder()" must return a "Doctrine\ORM\QueryBuilder", "string" returned.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+
+    public function testItFailsWhenTheQueryBuilderHasNoRootAlias(): void
+    {
+        $provider = new DoctrineEventProvider($this->entityManager, Event::class, queryBuilderMethod: 'createQueryBuilderWithoutRoot');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The query builder used to find "App\Entity\Event" events has no root alias.');
+
+        $provider->getEvents(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'));
+    }
+}

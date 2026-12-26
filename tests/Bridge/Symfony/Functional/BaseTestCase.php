@@ -30,8 +30,9 @@ abstract class BaseTestCase extends WebTestCase
         $doctrine = self::getContainer()->get('doctrine');
         $entityManager = $doctrine->getManager();
         $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema([$entityManager->getClassMetadata(Event::class)]);
-        $schemaTool->createSchema([$entityManager->getClassMetadata(Event::class)]);
+        $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
+        $schemaTool->dropSchema($metadata);
+        $schemaTool->createSchema($metadata);
 
         foreach (self::EVENT_DATA as [$start, $end]) {
             $event = new Event();

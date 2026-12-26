@@ -17,7 +17,7 @@ use function Dagger\dag;
 #[Doc('A generated module for CalendR functions')]
 class CalendR
 {
-    private const PHP_VERSIONS = ['8.2', '8.3', '8.4', '8.5', '8.6'];
+    private const PHP_VERSIONS = ['8.3', '8.4', '8.5', '8.6'];
 
     #[DaggerFunction]
     #[Doc('Build test environnment')]
@@ -122,7 +122,7 @@ class CalendR
     public function psalm(#[DefaultPath('.')] Directory $source): string
     {
         return $this
-            ->build($source, '8.2')
+            ->build($source, '8.3')
             ->withExec(['./vendor/bin/psalm', '--show-info=true', '--no-diff'])
             ->stdout();
     }

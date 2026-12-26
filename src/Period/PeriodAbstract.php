@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CalendR\Period;
 
-use CalendR\Event\EventInterface;
 use CalendR\Exception;
+use CalendR\Interval;
 
 /**
  * An abstract class that represent a date period and provide some base helpers.
@@ -32,7 +32,7 @@ abstract class PeriodAbstract implements PeriodInterface
     #[\Override]
     public function contains(\DateTimeInterface $date): bool
     {
-        return $this->begin <= $date && $date < $this->end;
+        return Interval::contains($this->begin, $this->end, $date);
     }
 
     #[\Override]
@@ -47,24 +47,10 @@ abstract class PeriodAbstract implements PeriodInterface
     public function includes(PeriodInterface $period, bool $strict = true): bool
     {
         if ($strict) {
-            return $this->getBegin() <= $period->getBegin() && $this->getEnd() >= $period->getEnd();
+            return Interval::includes($this->begin, $this->end, $period->getBegin(), $period->getEnd());
         }
 
-        return $this->getBegin() < $period->getEnd() && $this->getEnd() > $period->getBegin();
-    }
-
-    #[\Override]
-    public function containsEvent(EventInterface $event): bool
-    {
-        $eventBegin = $event->getBegin();
-        $eventEnd = $event->getEnd();
-
-        // An instant event (begin = end) is a point in time, not an empty interval.
-        if ($eventBegin >= $eventEnd) {
-            return $this->contains($eventBegin);
-        }
-
-        return $this->getBegin() < $eventEnd && $eventBegin < $this->getEnd();
+        return Interval::overlaps($this->begin, $this->end, $period->getBegin(), $period->getEnd());
     }
 
     #[\Override]

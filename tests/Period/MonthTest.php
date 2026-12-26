@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CalendR\Test\Period;
 
 use CalendR\DayOfWeek;
-use CalendR\Event\Event;
 use CalendR\Period\Day;
 use CalendR\Period\Exception\NotAMonth;
 use CalendR\Period\Month;
@@ -202,33 +201,5 @@ final class MonthTest extends TestCase
         $this->assertTrue($currentMonth->contains($currentDate));
         $this->assertFalse($currentMonth->contains($otherDate));
         $this->assertFalse($otherMonth->contains($currentDate));
-    }
-
-    #[DataProvider('providerItContainsEvent')]
-    public function testItContainsEvent(
-        string $month,
-        \DateTimeImmutable $eventBegin,
-        \DateTimeImmutable $eventEnd,
-        bool $expected,
-    ): void {
-        $month = new Month(new \DateTimeImmutable($month));
-        $this->assertSame($expected, $month->containsEvent(new Event($eventBegin, $eventEnd)));
-    }
-
-    public static function providerItContainsEvent(): iterable
-    {
-        yield ['2025-11-01', new \DateTimeImmutable('2025-11-10'), new \DateTimeImmutable('2025-11-15'), true];
-        yield ['2025-11-01', new \DateTimeImmutable('2025-10-28'), new \DateTimeImmutable('2025-11-02'), true];
-        yield ['2025-11-01', new \DateTimeImmutable('2025-11-28'), new \DateTimeImmutable('2025-12-03'), true];
-        yield ['2025-11-01', new \DateTimeImmutable('2025-10-20'), new \DateTimeImmutable('2025-10-25'), false];
-        yield ['2025-11-01', new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-11-01'), true];
-        yield ['2025-11-01', new \DateTimeImmutable('2025-12-01'), new \DateTimeImmutable('2025-12-01'), false];
-        yield 'ends at period begin' => ['2025-11-01', new \DateTimeImmutable('2025-10-28'), new \DateTimeImmutable('2025-11-01'), false];
-        yield 'ends just after period begin' => ['2025-11-01', new \DateTimeImmutable('2025-10-28'), new \DateTimeImmutable('2025-11-01 00:00:01'), true];
-        yield 'begins at period end' => ['2025-11-01', new \DateTimeImmutable('2025-12-01'), new \DateTimeImmutable('2025-12-03'), false];
-        yield 'begins just before period end' => ['2025-11-01', new \DateTimeImmutable('2025-11-30 23:59:59'), new \DateTimeImmutable('2025-12-03'), true];
-        yield 'same bounds as period' => ['2025-11-01', new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-12-01'), true];
-        yield 'period is during event' => ['2025-11-01', new \DateTimeImmutable('2025-10-01'), new \DateTimeImmutable('2026-01-01'), true];
-        yield 'instant inside period' => ['2025-11-01', new \DateTimeImmutable('2025-11-15 10:00'), new \DateTimeImmutable('2025-11-15 10:00'), true];
     }
 }

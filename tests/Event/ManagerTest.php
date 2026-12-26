@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Event;
 
+use CalendR\Event\Bounds\CallbackBoundsExtractor;
 use CalendR\Event\Collection\CollectionInterface;
 use CalendR\Event\Event;
 use CalendR\Event\EventManager;
+use CalendR\Event\EventMatcher;
 use CalendR\Event\Exception\NoProviderFound;
 use CalendR\Event\Provider\ArrayProvider;
 use CalendR\Event\Provider\ProviderInterface;
@@ -14,6 +16,7 @@ use CalendR\Period\Day;
 use CalendR\Period\Month;
 use CalendR\Period\PeriodFactoryInterface;
 use CalendR\Period\PeriodInterface;
+use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
@@ -90,5 +93,79 @@ final class ManagerTest extends TestCase
             $collectionMock,
             $manager->find($period),
         );
+    }
+
+    public function testItOnlyKeepsEventsThatOverlapThePeriod(): void
+    {
+        $inside = new Event(new \DateTimeImmutable('2025-12-01 10:00'), new \DateTimeImmutable('2025-12-01 11:00'));
+        $endsAtPeriodBegin = new Event(new \DateTimeImmutable('2025-11-30 22:00'), new \DateTimeImmutable('2025-12-01 00:00'));
+        $instantAtPeriodBegin = new PropertyEvent(new \DateTimeImmutable('2025-12-01 00:00'));
+
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->method('getEvents')->willReturn([$inside, $endsAtPeriodBegin, $instantAtPeriodBegin]);
+
+        $manager = new EventManager(['provider' => $provider]);
+
+        $this->assertSame(
+            [$inside, $instantAtPeriodBegin],
+            $manager->find(new Day(new \DateTimeImmutable('2025-12-01')))->all(),
+        );
+    }
+
+    public function testItGivesItsMatcherToTheCollection(): void
+    {
+        $event = new \stdClass();
+        $event->at = new \DateTimeImmutable('2025-12-01 10:00');
+
+        $provider = $this->createMock(ProviderInterface::class);
+        $provider->method('getEvents')->willReturn([$event]);
+
+        $manager = new EventManager(
+            ['provider' => $provider],
+            matcher: new EventMatcher(new CallbackBoundsExtractor(static fn (object $event): mixed => $event->at)),
+        );
+
+        $collection = $manager->find(new Day(new \DateTimeImmutable('2025-12-01')));
+
+        $this->assertSame([$event], $collection->find(new \DateTimeImmutable('2025-12-01 10:00')));
+        $this->assertSame([], $collection->find(new \DateTimeImmutable('2025-12-01 11:00')));
+    }
+
+    public function testProviderSourcesAreOnlyIteratedWhenEventsAreSearched(): void
+    {
+        $iterations = 0;
+        $provider = new ArrayProvider();
+        $provider->add(new Event(new \DateTimeImmutable('2025-12-01 10:00'), new \DateTimeImmutable('2025-12-01 11:00')));
+
+        $source = static function () use (&$iterations, $provider): \Generator {
+            ++$iterations;
+
+            yield 'lazy' => $provider;
+        };
+
+        $manager = new EventManager($source());
+        $manager->addProviders($source());
+        $this->assertSame(0, $iterations);
+
+        $day = new Day(new \DateTimeImmutable('2025-12-01'));
+        $this->assertCount(1, $manager->find($day));
+        $this->assertSame(2, $iterations);
+
+        $this->assertCount(1, $manager->find($day));
+        $this->assertSame(2, $iterations, 'Sources are iterated once.');
+    }
+
+    public function testProviderSourcesDoNotReplaceProviders(): void
+    {
+        $explicit = new ArrayProvider();
+        $explicit->add(new Event(new \DateTimeImmutable('2025-12-01 10:00'), new \DateTimeImmutable('2025-12-01 11:00')));
+
+        $manager = new EventManager();
+        $manager->addProviders(['name' => new ArrayProvider(), 'other' => $explicit]);
+        $manager->addProvider('name', $explicit);
+
+        $day = new Day(new \DateTimeImmutable('2025-12-01'));
+        $this->assertCount(1, $manager->find($day, ['providers' => 'name']));
+        $this->assertCount(2, $manager->find($day));
     }
 }

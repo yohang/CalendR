@@ -4,32 +4,33 @@ declare(strict_types=1);
 
 namespace CalendR\Event\Collection;
 
-use CalendR\Event\EventInterface;
 use CalendR\Period\PeriodInterface;
 
 /**
  * Represents an event collection.
  *
- * @template TKey
+ * @api
  *
- * @extends \Traversable<TKey, EventInterface>
+ * @template-covariant TKey
+ *
+ * @extends \Traversable<TKey, mixed>
  */
 interface CollectionInterface extends \Countable, \Traversable
 {
     /**
      * Adds an event to the collection.
      */
-    public function add(EventInterface $event): void;
+    public function add(object $event): void;
 
     /**
      * Removes an event from the collection.
      */
-    public function remove(EventInterface $event): void;
+    public function remove(object $event): void;
 
     /**
      * Return all events;.
      *
-     * @return list<EventInterface>
+     * @return list<object>
      */
     public function all(): array;
 
@@ -41,7 +42,7 @@ interface CollectionInterface extends \Countable, \Traversable
     /**
      * Find events in the collection.
      *
-     * @return list<EventInterface>
+     * @return list<object>
      */
     public function find(PeriodInterface|\DateTimeInterface|string $index): array;
 }

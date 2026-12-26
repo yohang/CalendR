@@ -6,8 +6,10 @@ namespace CalendR\Test\Bridge\Twig;
 
 use CalendR\Bridge\Twig\CalendRExtension;
 use CalendR\Calendar;
+use CalendR\Event\Bounds\CallbackBoundsExtractor;
 use CalendR\Event\Collection\ArrayCollection;
-use CalendR\Event\EventInterface;
+use CalendR\Event\Event;
+use CalendR\Event\EventMatcher;
 use CalendR\Period\Day;
 use CalendR\Period\Month;
 use CalendR\Period\PeriodInterface;
@@ -15,6 +17,8 @@ use CalendR\Period\Week;
 use CalendR\Period\Year;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
 use Twig\TwigFunction;
 
 /**
@@ -44,6 +48,9 @@ final class CalendRExtensionTest extends TestCase
         $this->assertContains('calendr_week', $functions);
         $this->assertContains('calendr_day', $functions);
         $this->assertContains('calendr_events', $functions);
+        $this->assertContains('calendr_event_overlaps', $functions);
+        $this->assertContains('calendr_event_is_during', $functions);
+        $this->assertContains('calendr_event_contains', $functions);
     }
 
     public function testItCallsCalendarFunctions(): void
@@ -84,7 +91,7 @@ final class CalendRExtensionTest extends TestCase
 
         $this->assertSame($period, $this->object->getDay(1988, 11, 12));
 
-        $events = new ArrayCollection([$this->createMock(EventInterface::class)]);
+        $events = new ArrayCollection([new \stdClass()]);
         $period = $this->createMock(PeriodInterface::class);
         $this->calendar
             ->expects($this->once())
@@ -93,5 +100,45 @@ final class CalendRExtensionTest extends TestCase
             ->willReturn($events);
 
         $this->assertSame($events, $this->object->getEvents($period));
+    }
+
+    public function testItComparesEventsWithPeriodsAndDates(): void
+    {
+        $twig = new Environment(new ArrayLoader([
+            'overlaps' => '{{ calendr_event_overlaps(event, period) ? "yes" : "no" }}',
+            'is_during' => '{{ calendr_event_is_during(event, period) ? "yes" : "no" }}',
+            'contains' => '{{ calendr_event_contains(event, period_or_date) ? "yes" : "no" }}',
+        ]));
+        $twig->addExtension($this->object);
+
+        $morning = new Event(new \DateTimeImmutable('2025-11-02 08:00'), new \DateTimeImmutable('2025-11-02 12:00'));
+        $week = new Event(new \DateTimeImmutable('2025-11-01'), new \DateTimeImmutable('2025-11-08'));
+        $day = new Day(new \DateTimeImmutable('2025-11-02'));
+        $nextDay = new Day(new \DateTimeImmutable('2025-11-03'));
+
+        $this->assertSame('yes', $twig->render('overlaps', ['event' => $morning, 'period' => $day]));
+        $this->assertSame('no', $twig->render('overlaps', ['event' => $morning, 'period' => $nextDay]));
+
+        $this->assertSame('yes', $twig->render('is_during', ['event' => $morning, 'period' => $day]));
+        $this->assertSame('no', $twig->render('is_during', ['event' => $week, 'period' => $day]));
+
+        $this->assertSame('yes', $twig->render('contains', ['event' => $week, 'period_or_date' => $day]));
+        $this->assertSame('no', $twig->render('contains', ['event' => $morning, 'period_or_date' => $day]));
+        $this->assertSame('yes', $twig->render('contains', ['event' => $morning, 'period_or_date' => new \DateTimeImmutable('2025-11-02 08:00')]));
+        $this->assertSame('no', $twig->render('contains', ['event' => $morning, 'period_or_date' => new \DateTimeImmutable('2025-11-02 12:00')]));
+    }
+
+    public function testItUsesTheGivenMatcher(): void
+    {
+        $extension = new CalendRExtension(
+            $this->calendar,
+            new EventMatcher(new CallbackBoundsExtractor(static fn (object $event): mixed => $event->at)),
+        );
+
+        $event = new \stdClass();
+        $event->at = new \DateTimeImmutable('2025-11-02 08:00');
+
+        $this->assertTrue($extension->eventContains($event, new \DateTimeImmutable('2025-11-02 08:00')));
+        $this->assertFalse($extension->eventContains($event, new Day(new \DateTimeImmutable('2025-11-02'))));
     }
 }

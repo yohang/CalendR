@@ -7,7 +7,6 @@ namespace CalendR\Test;
 use CalendR\Calendar;
 use CalendR\DayOfWeek;
 use CalendR\Event\Collection\ArrayCollection;
-use CalendR\Event\EventInterface;
 use CalendR\Event\EventManager;
 use CalendR\Period\Day;
 use CalendR\Period\Hour;
@@ -104,7 +103,7 @@ final class CalendarTest extends TestCase
     {
         $em = $this->createMock(EventManager::class);
         $period = $this->createMock(PeriodInterface::class);
-        $events = new ArrayCollection([$this->createMock(EventInterface::class)]);
+        $events = new ArrayCollection([new \stdClass()]);
         $calendar = new Calendar(eventManager: $em);
         $em->expects($this->once())->method('find')->with($period, [])->willReturn($events);
 

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Event\Provider;
 
+use CalendR\Event\Bounds\CallbackBoundsExtractor;
 use CalendR\Event\Event;
+use CalendR\Event\EventMatcher;
 use CalendR\Event\Provider\ArrayProvider;
+use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -78,5 +81,35 @@ final class BasicTest extends TestCase
         yield [new \DateTime('2015-12-28T00:00'), new \DateTime('2015-12-28T12:00'), [4]];
         yield [new \DateTime('2015-12-27T00:00'), new \DateTime('2015-12-28T00:00'), []];
         yield [new \DateTime('2025-12-01T00:00'), new \DateTime('2026-01-01T00:00'), []];
+    }
+
+    public function testItFollowsTheIntervalRules(): void
+    {
+        $endsAtBegin = new Event(new \DateTimeImmutable('2025-11-01 22:00'), new \DateTimeImmutable('2025-11-02 00:00'));
+        $instantAtBegin = new Event(new \DateTimeImmutable('2025-11-02 00:00'), new \DateTimeImmutable('2025-11-02 00:00'));
+        $withoutEndAtBegin = new PropertyEvent(new \DateTimeImmutable('2025-11-02 00:00'));
+        $instantAtEnd = new Event(new \DateTimeImmutable('2025-11-03 00:00'));
+        $beginsAtEnd = new Event(new \DateTimeImmutable('2025-11-03 00:00'), new \DateTimeImmutable('2025-11-03 01:00'));
+
+        foreach ([$endsAtBegin, $instantAtBegin, $withoutEndAtBegin, $instantAtEnd, $beginsAtEnd] as $event) {
+            $this->object->add($event);
+        }
+
+        $this->assertSame(
+            [$instantAtBegin, $withoutEndAtBegin],
+            $this->object->getEvents(new \DateTimeImmutable('2025-11-02'), new \DateTimeImmutable('2025-11-03')),
+        );
+    }
+
+    public function testItUsesTheGivenMatcher(): void
+    {
+        $event = new \stdClass();
+        $event->at = new \DateTimeImmutable('2025-11-02 10:00');
+
+        $provider = new ArrayProvider(new EventMatcher(new CallbackBoundsExtractor(static fn (object $event): mixed => $event->at)));
+        $provider->add($event);
+
+        $this->assertSame([$event], $provider->getEvents(new \DateTimeImmutable('2025-11-02'), new \DateTimeImmutable('2025-11-03')));
+        $this->assertSame([], $provider->getEvents(new \DateTimeImmutable('2025-11-03'), new \DateTimeImmutable('2025-11-04')));
     }
 }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Event\Collection;
 
+use CalendR\Event\Bounds\CallbackBoundsExtractor;
 use CalendR\Event\Collection\ArrayCollection;
 use CalendR\Event\Event;
+use CalendR\Event\EventMatcher;
 use CalendR\Period\Day;
 use CalendR\Period\PeriodInterface;
 use CalendR\Period\Year;
+use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -114,5 +117,36 @@ final class ArrayCollectionTest extends TestCase
             $this->assertIsInt($index);
             $this->assertInstanceOf(Event::class, $events);
         }
+    }
+
+    public function testItFindsNothingWithAStringIndex(): void
+    {
+        $this->assertSame([], $this->collection->find('2012-05-09'));
+        $this->assertFalse($this->collection->has('2012-05-09'));
+    }
+
+    public function testAllIsAListAfterARemoval(): void
+    {
+        $this->collection->remove(self::$events[0]);
+
+        $this->assertSame(\array_slice(self::$events, 1), $this->collection->all());
+    }
+
+    public function testItAcceptsAnyObjectTheMatcherCanRead(): void
+    {
+        $withAttributes = new PropertyEvent(new \DateTimeImmutable('2012-05-09T10:00:00'), new \DateTimeImmutable('2012-05-09T17:00:00'));
+        $collection = new ArrayCollection([$withAttributes]);
+
+        $this->assertSame([$withAttributes], $collection->find(new Day(new \DateTimeImmutable('2012-05-09'))));
+        $this->assertSame([$withAttributes], $collection->find(new \DateTimeImmutable('2012-05-09T12:00:00')));
+        $this->assertSame([], $collection->find(new \DateTimeImmutable('2012-05-09T17:00:00')));
+
+        $custom = new \stdClass();
+        $custom->at = new \DateTimeImmutable('2012-05-09T10:00:00');
+        $collection = new ArrayCollection([$custom], new EventMatcher(new CallbackBoundsExtractor(static fn (object $event): mixed => $event->at)));
+
+        $this->assertSame([$custom], $collection->find(new Day(new \DateTimeImmutable('2012-05-09'))));
+        $this->assertSame([$custom], $collection->find(new \DateTimeImmutable('2012-05-09T10:00:00')));
+        $this->assertSame([], $collection->find(new \DateTimeImmutable('2012-05-09T10:00:01')));
     }
 }

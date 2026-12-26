@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalendR\Test\Event\Provider;
 
-use CalendR\Event\EventInterface;
 use CalendR\Event\Provider\AggregateProvider;
 use CalendR\Event\Provider\ProviderInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -39,8 +38,8 @@ final class AggregateTest extends TestCase
     {
         $begin = new \DateTime();
         $end = new \DateTime();
-        $event1 = $this->createMock(EventInterface::class);
-        $event2 = $this->createMock(EventInterface::class);
+        $event1 = new \stdClass();
+        $event2 = new \stdClass();
 
         $this->provider1->expects($this->once())->method('getEvents')->with($begin, $end)->willReturn([$event1]);
         $this->provider2->expects($this->once())->method('getEvents')->with($begin, $end)->willReturn([$event2]);

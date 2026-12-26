@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CalendR\Bridge\Symfony\Bundle;
 
+use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\DoctrineEventDiscoveryPass;
 use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Compiler\EventProviderPass;
 use CalendR\Event\Provider\ProviderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -23,5 +24,6 @@ final class CalendRBundle extends Bundle
         }
 
         $container->addCompilerPass(new EventProviderPass());
+        $container->addCompilerPass(new DoctrineEventDiscoveryPass());
     }
 }

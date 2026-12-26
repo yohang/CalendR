@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CalendR\Event\Provider;
 
-use CalendR\Event\EventInterface;
 use Psr\SimpleCache\CacheInterface;
 
 final readonly class Psr16CacheProvider implements ProviderInterface
@@ -28,7 +27,7 @@ final readonly class Psr16CacheProvider implements ProviderInterface
         }
 
         if ($this->cache->has($cacheKey)) {
-            /** @var list<EventInterface> $result */
+            /** @var array<object> $result */
             $result = $this->cache->get($cacheKey);
 
             return $result;
