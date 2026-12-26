@@ -6,8 +6,7 @@
 dagger.json            export-ignore
 FUNDING.yml            export-ignore
 infection.json5        export-ignore
+mago.toml              export-ignore
 Makefile               export-ignore
 phpunit.xml.dist       export-ignore
-psalm.xml              export-ignore
-rector.php             export-ignore
 tests/                 export-ignore

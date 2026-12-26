@@ -22,21 +22,29 @@ jobs:
             args: php-cs-fixer --source=.
             cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
 
-  psalm:
+  mago:
     runs-on: ubuntu-latest
-    permissions:
-      security-events: write
+    # Required check on main: keep this name
     name: Static Analysis
     steps:
       -   name: Checkout
           uses: actions/checkout@v4
 
-      -   name: Call Psalm Dagger Function
+      -   name: Call Mago lint Dagger Function
           uses: dagger/dagger-for-github@v7
           with:
             version: "latest"
             verb: call
-            args: psalm --source=.
+            args: lint --source=.
+            cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+
+      -   name: Call Mago analyze Dagger Function
+          if: success() || failure()
+          uses: dagger/dagger-for-github@v7
+          with:
+            version: "latest"
+            verb: call
+            args: analyze --source=.
             cloud-token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
 
   phpunit:

@@ -17,7 +17,7 @@ final class CalendRExtension extends Extension
     public function load(array $configs, ContainerBuilder $container): void
     {
         $configuration = $this->getConfiguration($configs, $container);
-        \assert(null !== $configuration);
+        \assert(null !== $configuration, 'The extension always has a configuration');
 
         /** @var array{periods: array{default_first_weekday: DayOfWeek|int}} $config */
         $config = $this->processConfiguration($configuration, $configs);

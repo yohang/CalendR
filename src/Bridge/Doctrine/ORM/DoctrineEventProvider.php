@@ -129,6 +129,7 @@ final readonly class DoctrineEventProvider implements ProviderInterface
             throw new \LogicException(\sprintf('The repository of "%s" has no "%s()" method ("%s").', $this->class, $method, $repository::class));
         }
 
+        // @mago-expect analysis:string-member-selector The method is named by the #[AsEvent] option
         $queryBuilder = $repository->{$method}($options);
         if (!$queryBuilder instanceof QueryBuilder) {
             throw new \LogicException(\sprintf('"%s::%s()" must return a "%s", "%s" returned.', $repository::class, $method, QueryBuilder::class, get_debug_type($queryBuilder)));

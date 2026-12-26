@@ -19,7 +19,7 @@ final readonly class Psr16CacheProvider implements ProviderInterface
     #[\Override]
     public function getEvents(\DateTimeInterface $begin, \DateTimeInterface $end, array $options = []): array
     {
-        /** @psalm-suppress WeakHash Not used for security, only to build a cache key */
+        // Not used for security, only to build a cache key
         $cacheKey = md5(serialize([$begin, $end, $options]));
 
         if (null !== $this->namespace) {
@@ -27,7 +27,6 @@ final readonly class Psr16CacheProvider implements ProviderInterface
         }
 
         // A single read: an entry can expire between has() and get().
-        /** @psalm-suppress MixedAssignment The cache can hold anything */
         $cached = $this->cache->get($cacheKey);
         if (\is_array($cached)) {
             /** @var array<object> $cached */

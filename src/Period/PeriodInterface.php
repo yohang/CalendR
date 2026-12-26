@@ -34,6 +34,7 @@ interface PeriodInterface
      */
     public function getPrevious(): self;
 
+    // @mago-expect analysis:excess-template-parameter DatePeriod is generic for Psalm and PHPStan
     /**
      * Returns the period as a DatePeriod.
      *

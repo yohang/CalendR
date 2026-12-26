@@ -10,3 +10,5 @@
 ["","oci-sha",["docker.io/library/php:8.4"],"sha256:150f2510d8d74a01a9dffa2fcaf1ec59050b9b8d6cf5c29ffa32b668f4fa0f01"]
 ["","oci-sha",["docker.io/library/php:8.5"],"sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618"]
 ["","oci-sha",["docker.io/library/php:8.6"],"sha256:9bc69093cdff73d2dcf12bc34f4c308b8496a27dc3e6a4d0c332877289c6bf13"]
+["","oci-sha",["ghcr.io/carthage-software/mago:1.71.0"],"sha256:6588754170b382eda8d173848b224a2afd94e638dede1d770d4c9c4c000b55ff"]
+["","oci-sha",["ghcr.io/php-cs-fixer/php-cs-fixer:3.95-php8.4"],"sha256:3035ef9b7f7f58c03b0213ce3ff20dd5c052d595ad124bccc30f966415a53480"]

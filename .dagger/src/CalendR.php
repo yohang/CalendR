@@ -18,6 +18,8 @@ use function Dagger\dag;
 class CalendR
 {
     private const PHP_VERSIONS = ['8.3', '8.4', '8.5', '8.6'];
+    private const MAGO_IMAGE = 'ghcr.io/carthage-software/mago:1.71.0';
+    private const PHP_CS_FIXER_IMAGE = 'ghcr.io/php-cs-fixer/php-cs-fixer:3.95-php8.4';
 
     #[DaggerFunction]
     #[Doc('Build test environnment')]
@@ -62,10 +64,8 @@ class CalendR
             ->withExec(['composer', 'install'])
             ->withDirectory('src', $source->directory('src'))
             ->withDirectory('tests', $source->directory('tests'))
-            ->withFile('.php-cs-fixer.dist.php', $source->file('.php-cs-fixer.dist.php'))
             ->withFile('phpunit.xml.dist', $source->file('phpunit.xml.dist'))
-            ->withFile('infection.json5', $source->file('infection.json5'))
-            ->withFile('psalm.xml', $source->file('psalm.xml'));
+            ->withFile('infection.json5', $source->file('infection.json5'));
     }
 
     #[DaggerFunction]
@@ -124,22 +124,48 @@ class CalendR
     }
 
     #[DaggerFunction]
-    #[Doc('Psalm static analysis')]
-    public function psalm(#[DefaultPath('.')] Directory $source): string
+    #[Doc('Mago linter')]
+    public function lint(#[DefaultPath('.')] Directory $source): string
     {
         return $this
-            ->build($source, '8.3')
-            ->withExec(['./vendor/bin/psalm', '--show-info=true', '--no-diff'])
+            ->mago($source)
+            ->withExec(['mago', 'lint'])
             ->stdout();
     }
 
     #[DaggerFunction]
-    #[Doc('PHP-CS-Fixer static analysis')]
+    #[Doc('Mago static analysis')]
+    public function analyze(#[DefaultPath('.')] Directory $source): string
+    {
+        // The analyzer only reads the dependencies: no need for the PHP version or the extensions they run on.
+        $vendor = dag()
+            ->container()
+            ->from('composer:2')
+            ->withWorkdir('/app')
+            ->withFile('composer.json', $source->file('composer.json'))
+            ->withMountedCache('/tmp/cache', dag()->cacheVolume('composer'))
+            ->withExec(['composer', 'install', '--ignore-platform-reqs', '--no-scripts', '--no-plugins'])
+            ->directory('vendor');
+
+        return $this
+            ->mago($source)
+            ->withDirectory('vendor', $vendor)
+            ->withExec(['mago', 'analyze'])
+            ->stdout();
+    }
+
+    #[DaggerFunction]
+    #[Doc('PHP-CS-Fixer code style check')]
     public function phpCsFixer(#[DefaultPath('.')] Directory $source): string
     {
-        return $this
-            ->build($source)
-            ->withExec(['./vendor/bin/php-cs-fixer', 'fix', '--dry-run', '--diff', '--ansi'])
+        return dag()
+            ->container()
+            ->from(self::PHP_CS_FIXER_IMAGE)
+            ->withWorkdir('/app')
+            ->withDirectory('src', $source->directory('src'))
+            ->withDirectory('tests', $source->directory('tests'))
+            ->withFile('.php-cs-fixer.dist.php', $source->file('.php-cs-fixer.dist.php'))
+            ->withExec(['php-cs-fixer', 'fix', '--dry-run', '--diff', '--ansi'])
             ->stdout();
     }
 
@@ -185,4 +211,14 @@ class CalendR
             ->terminal();
     }
 
+    private function mago(Directory $source): Container
+    {
+        return dag()
+            ->container()
+            ->from(self::MAGO_IMAGE)
+            ->withWorkdir('/app')
+            ->withDirectory('src', $source->directory('src'))
+            ->withDirectory('tests', $source->directory('tests'))
+            ->withFile('mago.toml', $source->file('mago.toml'));
+    }
 }

@@ -36,10 +36,11 @@ class BaseDoctrine2TestCase extends TestCase
         $this->reader = new AnnotationReader();
         $this->reader = new PsrCachedReader($this->reader, new ArrayAdapter());
 
-        $this->em = $em = EntityManager::create(
+        $em = EntityManager::create(
             ['driver' => 'pdo_sqlite', 'memory' => true],
             $this->getMockAnnotatedConfig()
         );
+        $this->em = $em;
 
         $schema = [$em->getClassMetadata(Event::class)];
 
