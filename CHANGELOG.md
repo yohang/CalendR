@@ -22,7 +22,8 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
  * Added the `calendr_event_overlaps`, `calendr_event_is_during` and `calendr_event_contains` Twig functions
  * Providers return instant events located exactly at the begin of the period
  * `DoctrineEventProvider` gives the bounds of the period to the database with the type of the queried fields
-   (date fields, custom types)
+   (date fields, custom types, including the ones that replace a Doctrine type), and the kind of date, mutable or
+   immutable, that this type accepts
  * Fixed `Month::getExtendedMonth()`, which did not contain the last day of the last week of the month
  * Fixed `Range::equals()`, which only compared the begins
  * Fixed the days, weeks, months and years of the timezones where daylight saving time starts at midnight

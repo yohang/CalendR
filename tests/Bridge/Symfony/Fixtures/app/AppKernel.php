@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Calendar\ShiftQueries;
 use App\Controller\ShowCalendar;
 use App\Repository\EventRepository;
+use App\Type\CustomDateType;
+use App\Type\UtcDateTimeType;
 use CalendR\Bridge\Symfony\Bundle\CalendRBundle;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Psr\Log\LoggerInterface;
@@ -42,6 +44,10 @@ final class AppKernel extends Kernel
         $container->prependExtensionConfig('twig', ['paths' => [__DIR__.'/templates']]);
         $container->prependExtensionConfig('doctrine', [
             'dbal' => [
+                'types' => [
+                    'utc_datetime' => UtcDateTimeType::class,
+                    'custom_date' => CustomDateType::class,
+                ],
                 'connections' => [
                     'default' => [
                         'url' => 'sqlite:///'.__DIR__.'/var/db.sqlite',
