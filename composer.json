@@ -20,7 +20,7 @@
         "php": ">=8.3"
     },
     "require-dev": {
-        "doctrine/doctrine-bundle": ">=2.7.2,<4.0",
+        "doctrine/doctrine-bundle": "^2.12|^3.0",
         "doctrine/orm": "^2.9.3|^3.0.0",
         "infection/infection": "^0.31.9",
         "phpspec/prophecy-phpunit": "^2.3.0",
