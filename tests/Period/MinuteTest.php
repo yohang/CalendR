@@ -25,8 +25,10 @@ final class MinuteTest extends TestCase
     {
         yield [new \DateTimeImmutable('2014-12-10 17:30:34')];
         yield [new \DateTimeImmutable('2014-12-10 00:00:01')];
+        yield [new \DateTimeImmutable('2014-12-10 17:30:00.000001')];
         yield [new \DateTime('2014-12-10 17:30:34')];
         yield [new \DateTime('2014-12-10 00:00:01')];
+        yield [new \DateTime('2014-12-10 17:30:00.000001')];
     }
 
     public static function providerConstructValid(): \Iterator

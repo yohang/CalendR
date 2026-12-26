@@ -21,7 +21,7 @@ final class Hour extends PeriodAbstract implements \IteratorAggregate, \Stringab
     #[\Override]
     public static function isValid(\DateTimeInterface $start): bool
     {
-        return '00:00' === $start->format('i:s');
+        return '00:00.000000' === $start->format('i:s.u');
     }
 
     #[\Override]

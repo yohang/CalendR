@@ -65,7 +65,10 @@ Timezones
    that happens twice, when the time goes back, are no longer equal.
 
  * `Day`, `Week`, `Month` and `Year` begin with the first instant of a day: 01:00 where daylight saving time
-   starts at midnight, 00:00 everywhere else. A begin with microseconds, which was accepted, is refused.
+   starts at midnight, 00:00 everywhere else.
+
+ * `Minute`, `Hour`, `Day`, `Week`, `Month` and `Year` refuse a begin with microseconds, which was accepted. `Second`
+   already refused it.
 
  * `IndexedCollection` converts the dates to a single timezone before it calls the index function: the begin of
    the events when they are added, the dates and the periods when they are looked for. It is the default timezone
