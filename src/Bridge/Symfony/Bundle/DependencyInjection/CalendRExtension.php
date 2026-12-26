@@ -13,6 +13,15 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 final class CalendRExtension extends Extension
 {
+    /**
+     * The key of the configuration. Symfony would name it "calend_r" after the class.
+     */
+    #[\Override]
+    public function getAlias(): string
+    {
+        return 'calendr';
+    }
+
     #[\Override]
     public function load(array $configs, ContainerBuilder $container): void
     {

@@ -50,6 +50,7 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
    extension (the Twig functions are unchanged), and renamed its `$factory` constructor argument to `$calendar`
  * [BC break] `AggregateProvider` throws a `TypeError` instead of an `InvalidArgumentException` when it is given
    something that is not a provider
+ * [BC break] The configuration key of the Symfony bundle is `calendr` instead of `calend_r`
  * [BC break] Dropped support for PHP < 8.3
  * [BC break] Dropped support for Symfony < 7.4
 
