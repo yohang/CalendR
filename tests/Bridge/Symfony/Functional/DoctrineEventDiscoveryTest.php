@@ -54,7 +54,8 @@ final class DoctrineEventDiscoveryTest extends BaseTestCase
         $doctrine = self::getContainer()->get('doctrine');
         $cache = new ArrayAdapter();
 
-        iterator_to_array(new DiscoveredEventProviders($doctrine, $cache));
+        // With a cold cache, the entities are searched for, and all of them are returned.
+        $this->assertSame(['events', Reminder::class], array_keys(iterator_to_array(new DiscoveredEventProviders($doctrine, $cache))));
 
         $item = $cache->getItem('calendr.doctrine.event_classes');
         $this->assertTrue($item->isHit());
