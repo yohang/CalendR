@@ -27,27 +27,19 @@ final class Range extends PeriodAbstract
     #[\Override]
     public function equals(PeriodInterface $period): bool
     {
-        return parent::equals($period) && $this->end->format('Y-m-d-H-i-s') === $period->getEnd()->format('Y-m-d-H-i-s');
+        return parent::equals($period) && self::formatInstant($this->end) === self::formatInstant($period->getEnd());
     }
 
     #[\Override]
     public function getNext(): self
     {
-        $diff = $this->begin->diff($this->end);
-        $begin = $this->begin->add($diff);
-        $end = $this->end->add($diff);
-
-        return new self($begin, $end, $this->factory);
+        return new self($this->end, $this->end->add($this->begin->diff($this->end)), $this->factory);
     }
 
     #[\Override]
     public function getPrevious(): self
     {
-        $diff = $this->begin->diff($this->end);
-        $begin = $this->begin->sub($diff);
-        $end = $this->end->sub($diff);
-
-        return new self($begin, $end, $this->factory);
+        return new self($this->begin->sub($this->begin->diff($this->end)), $this->begin, $this->factory);
     }
 
     #[\Override]

@@ -10,6 +10,8 @@ namespace CalendR\Period;
  */
 final class Week extends PeriodAbstract implements \IteratorAggregate, \Stringable, IterablePeriod
 {
+    use DayAligned;
+
     public function getNumber(): int
     {
         return (int) $this->begin->format('W');
@@ -41,7 +43,7 @@ final class Week extends PeriodAbstract implements \IteratorAggregate, \Stringab
     #[\Override]
     public static function isValid(\DateTimeInterface $start): bool
     {
-        return '00:00:00' === $start->format('H:i:s');
+        return self::isDayStart($start);
     }
 
     #[\Override]

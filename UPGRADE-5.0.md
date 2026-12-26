@@ -57,6 +57,24 @@ Periods
    week that follows the last week of the month, and no longer the last day of this week. To display the last day,
    use `Month::getLastDayOfLastWeek()`.
 
+Timezones
+---------
+
+ * `equals()` compares instants. Two periods that begin at the same local time in two timezones are no longer
+   equal; two periods that begin at the same instant are, whatever their timezones. The two periods of an hour
+   that happens twice, when the time goes back, are no longer equal.
+
+ * `Day`, `Week`, `Month` and `Year` begin with the first instant of a day: 01:00 where daylight saving time
+   starts at midnight, 00:00 everywhere else. A begin with microseconds, which was accepted, is refused.
+
+ * `IndexedCollection` converts the dates to a single timezone before it calls the index function: the begin of
+   the events when they are added, the dates and the periods when they are looked for. It is the default timezone
+   of PHP unless another one is given as fourth argument. Nothing changes when the events and the periods are in
+   the default timezone.
+
+ * `DoctrineEventProvider` writes the bounds of the period in the default timezone of PHP, the one Doctrine reads
+   the stored dates in. The periods of another timezone now get their events.
+
 Interval rules
 --------------
 

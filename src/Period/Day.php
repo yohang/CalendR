@@ -10,6 +10,8 @@ namespace CalendR\Period;
  */
 final class Day extends PeriodAbstract implements \IteratorAggregate, \Stringable, IterablePeriod
 {
+    use DayAligned;
+
     #[\Override]
     public function getDatePeriod(): \DatePeriod
     {
@@ -37,7 +39,7 @@ final class Day extends PeriodAbstract implements \IteratorAggregate, \Stringabl
     #[\Override]
     public static function isValid(\DateTimeInterface $start): bool
     {
-        return '00:00:00' === $start->format('H:i:s');
+        return self::isDayStart($start);
     }
 
     #[\Override]

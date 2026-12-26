@@ -153,4 +153,68 @@ final class IndexedCollectionTest extends TestCase
 
         $this->assertSame([\DateTimeImmutable::class, \DateTimeImmutable::class], $received);
     }
+
+    public function testItIndexesInItsTimezone(): void
+    {
+        $paris = new \DateTimeZone('Europe/Paris');
+        $event = new Event(new \DateTimeImmutable('2026-01-01 23:30', new \DateTimeZone('UTC')), new \DateTimeImmutable('2026-01-02 00:30', new \DateTimeZone('UTC')));
+        $collection = new IndexedCollection([$event], timezone: $paris);
+
+        // 23:30 UTC is 00:30 in Paris, the day after.
+        $this->assertSame(['2026-01-02' => [$event]], iterator_to_array($collection));
+        $this->assertSame([$event], $collection->find(new Day(new \DateTimeImmutable('2026-01-02', $paris))));
+        $this->assertSame([], $collection->find(new Day(new \DateTimeImmutable('2026-01-01', $paris))));
+
+        // Whatever the timezone of the date that is looked for.
+        $this->assertSame([$event], $collection->find(new \DateTimeImmutable('2026-01-01 23:00', new \DateTimeZone('UTC'))));
+        $this->assertSame([$event], $collection->find(new \DateTimeImmutable('2026-01-01 15:00', new \DateTimeZone('America/Los_Angeles'))));
+        $this->assertSame([], $collection->find(new \DateTimeImmutable('2026-01-01 22:59', new \DateTimeZone('UTC'))));
+
+        $collection->remove($event);
+        $this->assertCount(0, $collection);
+    }
+
+    public function testItIndexesInTheDefaultTimezone(): void
+    {
+        $paris = new \DateTimeZone('Europe/Paris');
+        $utc = new \DateTimeZone('UTC');
+        $late = new Event(new \DateTimeImmutable('2026-01-01 23:30', $utc), new \DateTimeImmutable('2026-01-02 00:30', $utc));
+        $morning = new Event(new \DateTimeImmutable('2026-01-02 10:00', $paris), new \DateTimeImmutable('2026-01-02 11:00', $paris));
+
+        $default = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Europe/Paris');
+            $inParis = new IndexedCollection([$late, $morning]);
+
+            date_default_timezone_set('UTC');
+            $inUtc = new IndexedCollection([$late, $morning]);
+        } finally {
+            date_default_timezone_set($default);
+        }
+
+        // Everything is on the 2nd in Paris.
+        $this->assertSame(['2026-01-02' => [$late, $morning]], iterator_to_array($inParis));
+        $this->assertSame([$late, $morning], $inParis->find(new Day(new \DateTimeImmutable('2026-01-02', $paris))));
+
+        // The first event is on the 1st in UTC.
+        $this->assertSame(['2026-01-01' => [$late], '2026-01-02' => [$morning]], iterator_to_array($inUtc));
+        $this->assertSame([$morning], $inUtc->find(new Day(new \DateTimeImmutable('2026-01-02', $utc))));
+    }
+
+    public function testTheIndexFunctionReceivesDatesInTheTimezoneOfTheCollection(): void
+    {
+        $received = [];
+        $collection = new IndexedCollection(
+            [new Event(new \DateTimeImmutable('2026-01-01 23:30', new \DateTimeZone('UTC')))],
+            static function (\DateTimeInterface $dateTime) use (&$received): string {
+                $received[] = $dateTime->format('Y-m-d H:i e');
+
+                return $dateTime->format('H');
+            },
+            timezone: new \DateTimeZone('Asia/Tokyo'),
+        );
+
+        $this->assertTrue($collection->has(new \DateTimeImmutable('2026-01-01 15:10', new \DateTimeZone('America/Los_Angeles'))));
+        $this->assertSame(['2026-01-02 08:30 Asia/Tokyo', '2026-01-02 08:10 Asia/Tokyo'], $received);
+    }
 }

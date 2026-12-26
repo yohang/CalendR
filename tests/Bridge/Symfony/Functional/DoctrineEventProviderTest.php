@@ -158,6 +158,74 @@ final class DoctrineEventProviderTest extends BaseTestCase
         $this->assertSame([], $ids($provider->getEvents(new \DateTimeImmutable('2025-11-12 08:00'), new \DateTimeImmutable('2025-11-12 09:00'))));
     }
 
+    public function testItWritesTheBoundsInTheDefaultTimezone(): void
+    {
+        $paris = new \DateTimeZone('Europe/Paris');
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Event::class))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10', $paris), new \DateTime('2025-11-11', $paris));
+
+        // The values of the database are read in the default timezone, the bounds are compared with them as they are written.
+        $this->assertSame('UTC', date_default_timezone_get());
+        $this->assertSame('2025-11-09 23:00:00 UTC', $queryBuilder->getParameter('calendr_begin')?->getValue()->format('Y-m-d H:i:s e'));
+        $this->assertSame('2025-11-10 23:00:00 UTC', $queryBuilder->getParameter('calendr_end')?->getValue()->format('Y-m-d H:i:s e'));
+
+        // Another parameter for the end field: the same instant.
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class, endField: 'reopensAt'))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10', $paris), new \DateTime('2025-11-11', $paris));
+        $this->assertSame('2025-11-09 23:00:00 UTC', $queryBuilder->getParameter('calendr_begin_as_end')?->getValue()->format('Y-m-d H:i:s e'));
+
+        // A date field: the end is rounded up to the next day of the default timezone.
+        $this->assertSame('2025-11-09 23:00:00 UTC', $queryBuilder->getParameter('calendr_begin')?->getValue()->format('Y-m-d H:i:s e'));
+        $this->assertSame('2025-11-11 00:00:00 UTC', $queryBuilder->getParameter('calendr_end')?->getValue()->format('Y-m-d H:i:s e'));
+
+        // ... unless it is already a day in it.
+        $tokyo = new \DateTimeZone('Asia/Tokyo');
+        $queryBuilder = (new DoctrineEventProvider($this->entityManager, Holiday::class))
+            ->getEventsQueryBuilder(new \DateTime('2025-11-10 09:00', $tokyo), new \DateTime('2025-11-11 09:00', $tokyo));
+        $this->assertSame('2025-11-11 00:00:00 UTC', $queryBuilder->getParameter('calendr_end')?->getValue()->format('Y-m-d H:i:s e'));
+    }
+
+    public function testItFindsTheEventsOfAPeriodInAnotherTimezone(): void
+    {
+        foreach (['2025-11-09 22:59:59', '2025-11-09 23:00:00', '2025-11-10 22:59:59', '2025-11-10 23:00:00'] as $at) {
+            $reminder = new Reminder();
+            $reminder->at = new \DateTimeImmutable($at);
+            $this->entityManager->persist($reminder);
+        }
+
+        // A date field: read as midnight in the default timezone, the evening of the 10th in New York.
+        $holiday = new Holiday();
+        $holiday->startsOn = new \DateTime('2025-11-11');
+        $this->entityManager->persist($holiday);
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $this->assertSame('UTC', date_default_timezone_get());
+
+        // The 10th in Paris is from the 9th 23:00 to the 10th 23:00 in UTC.
+        $day = new Day(new \DateTimeImmutable('2025-11-10', new \DateTimeZone('Europe/Paris')));
+        $reminders = (new DoctrineEventProvider($this->entityManager, Reminder::class))->getEvents($day->getBegin(), $day->getEnd());
+
+        $this->assertSame(
+            ['2025-11-09 23:00:00', '2025-11-10 22:59:59'],
+            array_map(static fn (Reminder $reminder): string => $reminder->at->format('Y-m-d H:i:s'), $reminders),
+        );
+
+        $manager = new EventManager([
+            'reminders' => new DoctrineEventProvider($this->entityManager, Reminder::class),
+            'holidays' => new DoctrineEventProvider($this->entityManager, Holiday::class),
+        ]);
+
+        $this->assertCount(2, $manager->find($day, ['providers' => 'reminders']));
+        $this->assertCount(0, $manager->find($day, ['providers' => 'holidays']));
+        $this->assertCount(1, $manager->find(new Day(new \DateTimeImmutable('2025-11-11', new \DateTimeZone('Europe/Paris'))), ['providers' => 'holidays']));
+
+        $newYork = new \DateTimeZone('America/New_York');
+        $this->assertCount(1, $manager->find(new Day(new \DateTimeImmutable('2025-11-10', $newYork)), ['providers' => 'holidays']));
+        $this->assertCount(0, $manager->find(new Day(new \DateTimeImmutable('2025-11-11', $newYork)), ['providers' => 'holidays']));
+    }
+
     public function testItGivesTheOptionsToTheRepositoryMethod(): void
     {
         $provider = new DoctrineEventProvider($this->entityManager, Event::class);
