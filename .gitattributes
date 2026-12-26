@@ -4,6 +4,7 @@
 .gitignore             export-ignore
 .php-cs-fixer.dist.php export-ignore
 dagger.json            export-ignore
+dagger.lock            export-ignore
 FUNDING.yml            export-ignore
 infection.json5        export-ignore
 mago.toml              export-ignore

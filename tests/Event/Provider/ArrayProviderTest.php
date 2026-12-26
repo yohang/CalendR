@@ -12,7 +12,7 @@ use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class BasicTest extends TestCase
+final class ArrayProviderTest extends TestCase
 {
     protected ArrayProvider $object;
 
@@ -35,18 +35,17 @@ final class BasicTest extends TestCase
         ];
     }
 
-    public function testAddAndCount(): void
+    public function testAdd(): void
     {
-        $i = 0;
-        $events = $this->getSomeEvents();
+        $events = self::getSomeEvents();
+        $begin = new \DateTime('2000-01-01');
+        $end = new \DateTime('2100-01-01');
 
-        $this->assertCount(0, $this->object);
-        foreach ($events as $event) {
+        $this->assertSame([], $this->object->getEvents($begin, $end));
+        foreach ($events as $index => $event) {
             $this->object->add($event);
-            $this->assertCount(++$i, $this->object);
+            $this->assertSame(\array_slice($events, 0, $index + 1), $this->object->getEvents($begin, $end));
         }
-
-        $this->assertSame($events, $this->object->all());
     }
 
     #[DataProvider('getEventsProvider')]
@@ -67,11 +66,6 @@ final class BasicTest extends TestCase
     public function testNoErrorWhenNoEvents(): void
     {
         $this->assertSame([], $this->object->getEvents(new \DateTime('2013-06-01'), new \DateTime('2013-07-01')));
-    }
-
-    public function testGetIterator(): void
-    {
-        $this->assertInstanceOf('Iterator', $this->object->getIterator());
     }
 
     public static function getEventsProvider(): \Iterator

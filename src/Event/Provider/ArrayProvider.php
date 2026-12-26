@@ -6,10 +6,7 @@ namespace CalendR\Event\Provider;
 
 use CalendR\Event\EventMatcher;
 
-/**
- * @implements \IteratorAggregate<int, object>
- */
-final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Countable
+final class ArrayProvider implements ProviderInterface
 {
     /**
      * @var list<object>
@@ -37,25 +34,5 @@ final class ArrayProvider implements ProviderInterface, \IteratorAggregate, \Cou
     public function add(object $event): void
     {
         $this->events[] = $event;
-    }
-
-    /**
-     * @return list<object>
-     */
-    public function all(): array
-    {
-        return $this->events;
-    }
-
-    #[\Override]
-    public function getIterator(): \ArrayIterator
-    {
-        return new \ArrayIterator($this->events);
-    }
-
-    #[\Override]
-    public function count(): int
-    {
-        return \count($this->events);
     }
 }

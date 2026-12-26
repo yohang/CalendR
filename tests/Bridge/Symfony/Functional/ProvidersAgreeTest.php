@@ -40,6 +40,7 @@ final class ProvidersAgreeTest extends BaseTestCase
         $entityManager->createQuery('DELETE FROM '.Event::class)->execute();
 
         $names = [];
+        $events = [];
         $expected = [];
         $arrayProvider = new ArrayProvider();
         foreach (self::EVENTS as $name => [$begin, $end, $overlaps]) {
@@ -49,6 +50,7 @@ final class ProvidersAgreeTest extends BaseTestCase
 
             $entityManager->persist($event);
             $arrayProvider->add($event);
+            $events[] = $event;
             $names[spl_object_id($event)] = $name;
             if ($overlaps) {
                 $expected[] = $name;
@@ -68,7 +70,7 @@ final class ProvidersAgreeTest extends BaseTestCase
 
         $this->assertSame(
             $expected,
-            $toNames(array_filter($arrayProvider->all(), static fn (Event $event): bool => $matcher->overlaps($event, $day))),
+            $toNames(array_filter($events, static fn (Event $event): bool => $matcher->overlaps($event, $day))),
             'Matcher',
         );
         $this->assertSame($expected, $toNames($arrayProvider->getEvents($day->getBegin(), $day->getEnd())), 'ArrayProvider');

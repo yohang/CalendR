@@ -12,12 +12,9 @@ use CalendR\Period\Day;
 use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Prophecy\PhpUnit\ProphecyTrait;
 
 final class IndexedCollectionTest extends TestCase
 {
-    use ProphecyTrait;
-
     private static array $events = [];
     private IndexedCollection $collection;
 

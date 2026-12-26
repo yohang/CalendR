@@ -11,7 +11,7 @@ CalendR provides a clean, immutable, and iterable API to manipulate time periods
 ## ✨ Features
 
 * **Object-Oriented Periods:** Manipulate `Year`, `Month`, `Week`, `Day` as objects, not strings or timestamps.
-* **Fully Iterable:** Iterate over a Year to get Months, or a Month to get Days, using native `foreach` loops.
+* **Fully Iterable:** Iterate over a Year to get Months, a Month to get Weeks, or a Week to get Days, using native `foreach` loops.
 * **Immutable by Design:** Based on `DateTimeImmutable`, ensuring safe date manipulations.
 * **Event Management:** Fetch and aggregate events from multiple sources (Doctrine, API, etc.) for any period.
 * **Zero Dependencies:** The core library has no external dependencies.
@@ -41,10 +41,12 @@ $year = $calendar->getYear(2025);
 
 foreach ($year as $month) {
     echo $month->format('F Y') . "\n";
-    
-    // Iterate over days in that month
-    foreach ($month as $day) {
-        // ...
+
+    // A month gives its weeks, a week gives its days
+    foreach ($month as $week) {
+        foreach ($week as $day) {
+            // ...
+        }
     }
 }
 ```

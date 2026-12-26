@@ -57,7 +57,7 @@ return static function (ContainerConfigurator $container) {
 
     $container->services()
         ->set(CalendRExtension::class)
-        ->arg('$factory', service(Calendar::class))
+        ->arg('$calendar', service(Calendar::class))
         ->arg('$matcher', service(EventMatcher::class))
         ->tag('twig.extension');
 

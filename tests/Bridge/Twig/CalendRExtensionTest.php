@@ -62,7 +62,7 @@ final class CalendRExtensionTest extends TestCase
             ->with(2021)
             ->willReturn($period);
 
-        $this->assertSame($period, $this->object->getYear(2021));
+        $this->assertSame($period, $this->call('calendr_year', 2021));
 
         $period = new Month(new \DateTimeImmutable('2025-01-01'));
         $this->calendar
@@ -71,7 +71,7 @@ final class CalendRExtensionTest extends TestCase
             ->with(2021, 12)
             ->willReturn($period);
 
-        $this->assertSame($period, $this->object->getMonth(2021, 12));
+        $this->assertSame($period, $this->call('calendr_month', 2021, 12));
 
         $period = new Week(new \DateTimeImmutable('2025-01-01'));
         $this->calendar
@@ -80,7 +80,7 @@ final class CalendRExtensionTest extends TestCase
             ->with(2021, 22)
             ->willReturn($period);
 
-        $this->assertSame($period, $this->object->getWeek(2021, 22));
+        $this->assertSame($period, $this->call('calendr_week', 2021, 22));
 
         $period = new Day(new \DateTimeImmutable('2025-01-01'));
         $this->calendar
@@ -89,7 +89,7 @@ final class CalendRExtensionTest extends TestCase
             ->with(1988, 11, 12)
             ->willReturn($period);
 
-        $this->assertSame($period, $this->object->getDay(1988, 11, 12));
+        $this->assertSame($period, $this->call('calendr_day', 1988, 11, 12));
 
         $events = new ArrayCollection([new \stdClass()]);
         $period = $this->createMock(PeriodInterface::class);
@@ -99,7 +99,7 @@ final class CalendRExtensionTest extends TestCase
             ->with($period)
             ->willReturn($events);
 
-        $this->assertSame($events, $this->object->getEvents($period));
+        $this->assertSame($events, $this->call('calendr_events', $period));
     }
 
     public function testItComparesEventsWithPeriodsAndDates(): void
@@ -140,5 +140,19 @@ final class CalendRExtensionTest extends TestCase
 
         $this->assertTrue($extension->eventContains($event, new \DateTimeImmutable('2025-11-02 08:00')));
         $this->assertFalse($extension->eventContains($event, new Day(new \DateTimeImmutable('2025-11-02'))));
+    }
+
+    /**
+     * Calls a Twig function of the extension the way a template does.
+     */
+    private function call(string $name, mixed ...$arguments): mixed
+    {
+        foreach ($this->object->getFunctions() as $function) {
+            if ($name === $function->getName()) {
+                return ($function->getCallable())(...$arguments);
+            }
+        }
+
+        $this->fail(\sprintf('The extension has no "%s" function.', $name));
     }
 }
