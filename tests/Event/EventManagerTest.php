@@ -22,7 +22,7 @@ use CalendR\Test\Fixtures\Event\PropertyEvent;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
 
-final class ManagerTest extends TestCase
+final class EventManagerTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -34,8 +34,8 @@ final class ManagerTest extends TestCase
         $this->object = new EventManager(['basic-1' => $basic1]);
         $this->object->addProvider('basic-2', $basic2 = new ArrayProvider());
 
-        $basic1->add(new Event(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-03'), 'event-1'));
-        $basic2->add(new Event(new \DateTimeImmutable('2012-01-04'), new \DateTimeImmutable('2012-01-05'), 'event-2'));
+        $basic1->add(new Event(new \DateTimeImmutable('2012-01-01'), new \DateTimeImmutable('2012-01-03')));
+        $basic2->add(new Event(new \DateTimeImmutable('2012-01-04'), new \DateTimeImmutable('2012-01-05')));
     }
 
     public function testFind(): void

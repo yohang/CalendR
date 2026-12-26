@@ -41,6 +41,13 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
  * [BC break] Removed `PeriodInterface::containsEvent()`
  * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait
  * [BC break] Collections and providers accept and return `object` instead of `EventInterface`
+ * [BC break] Removed the unused `Event\Exception\NotFound`, `Period\Exception\InvalidArgument` and
+   `Period\Exception\NotAWeekday` exceptions
+ * [BC break] Removed `ArrayProvider::all()`, `::getIterator()` and `::count()`
+ * [BC break] Removed the `getYear()`, `getMonth()`, `getWeek()`, `getDay()` and `getEvents()` methods of the Twig
+   extension (the Twig functions are unchanged), and renamed its `$factory` constructor argument to `$calendar`
+ * [BC break] `AggregateProvider` throws a `TypeError` instead of an `InvalidArgumentException` when it is given
+   something that is not a provider
  * [BC break] Dropped support for PHP < 8.3
  * [BC break] Dropped support for Symfony < 7.4
 

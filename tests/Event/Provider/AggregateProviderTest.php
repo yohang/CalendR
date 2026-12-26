@@ -9,7 +9,7 @@ use CalendR\Event\Provider\ProviderInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-final class AggregateTest extends TestCase
+final class AggregateProviderTest extends TestCase
 {
     protected AggregateProvider $object;
 
@@ -51,8 +51,7 @@ final class AggregateTest extends TestCase
 
     public function testConstructorThrowsIfInvalidProvider(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Providers must implement CalendR\\Event\\ProviderInterface');
+        $this->expectException(\TypeError::class);
 
         new AggregateProvider([new \stdClass()]);
     }

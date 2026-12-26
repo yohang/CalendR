@@ -29,9 +29,9 @@ final class Psr16CacheProviderTest extends TestCase
     public function testItCallsProviderWhenNoCache(): void
     {
         $events = [
-            new Event(new \DateTime(), new \DateTime(), 'foo'),
-            new Event(new \DateTime(), new \DateTime(), 'bar'),
-            new Event(new \DateTime(), new \DateTime(), 'baz'),
+            new Event(new \DateTime(), new \DateTime()),
+            new Event(new \DateTime(), new \DateTime()),
+            new Event(new \DateTime(), new \DateTime()),
         ];
         $begin = new \DateTime();
         $end = clone $begin;
@@ -61,9 +61,9 @@ final class Psr16CacheProviderTest extends TestCase
     public function testItCallsProviderWhenCache(): void
     {
         $events = [
-            new Event(new \DateTime(), new \DateTime(), 'foo'),
-            new Event(new \DateTime(), new \DateTime(), 'bar'),
-            new Event(new \DateTime(), new \DateTime(), 'baz'),
+            new Event(new \DateTime(), new \DateTime()),
+            new Event(new \DateTime(), new \DateTime()),
+            new Event(new \DateTime(), new \DateTime()),
         ];
         $begin = new \DateTime();
         $end = clone $begin;

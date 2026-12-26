@@ -13,18 +13,11 @@ final class AggregateProvider implements ProviderInterface
 
     /**
      * @param ProviderInterface[] $providers
-     *
-     * @throws \InvalidArgumentException
      */
     public function __construct(array $providers)
     {
         foreach ($providers as $provider) {
-            // @mago-expect analysis:impossible-condition Runtime guard for untyped callers
-            if (!$provider instanceof ProviderInterface) {
-                throw new \InvalidArgumentException('Providers must implement CalendR\\Event\\ProviderInterface');
-            }
-
-            $this->providers[] = $provider;
+            $this->add($provider);
         }
     }
 

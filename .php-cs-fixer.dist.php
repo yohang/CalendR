@@ -13,9 +13,6 @@ return (new PhpCsFixer\Config())
         'array_syntax' => [
             'syntax' => 'short',
         ],
-        'braces' => [
-            'allow_single_line_closure' => true,
-        ],
         'declare_strict_types' => true,
         'modernize_types_casting' => true,
         'native_function_invocation' => ['include' => ['@compiler_optimized'], 'scope' => 'namespaced'],

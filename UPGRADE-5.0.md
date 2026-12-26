@@ -133,3 +133,19 @@ Doctrine
 
  * Two entities cannot have the same `provider` name in `#[AsEvent]`: `EventManager::find()` throws a
    `DuplicateProvider` exception.
+
+Removed classes and methods
+---------------------------
+
+ * The `CalendR\Event\Exception\NotFound`, `CalendR\Period\Exception\InvalidArgument` and
+   `CalendR\Period\Exception\NotAWeekday` exceptions are removed: CalendR never threw them.
+
+ * `ArrayProvider` is no longer iterable nor countable, and `ArrayProvider::all()` is removed: keep the events you
+   add in your own array, or ask for them with `getEvents()`.
+
+ * The `getYear()`, `getMonth()`, `getWeek()`, `getDay()` and `getEvents()` methods of the Twig extension are
+   removed, call them on `CalendR\Calendar`. The Twig functions are unchanged. The first constructor argument of
+   the extension is named `$calendar` instead of `$factory`.
+
+ * `AggregateProvider` throws a `TypeError` instead of an `InvalidArgumentException` when it is given something
+   that is not a provider.

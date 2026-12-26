@@ -17,7 +17,7 @@ use CalendR\Period\Year;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class FactoryTest extends TestCase
+final class PeriodFactoryTest extends TestCase
 {
     public function testCreateSecond(): void
     {

@@ -35,7 +35,7 @@ final class AppKernel extends Kernel
         $container->setParameter('kernel.debug', true);
         $container->setParameter('kernel.secret', uniqid());
 
-        $container->prependExtensionConfig('framework', ['test' => true, 'profiler' => true]);
+        $container->prependExtensionConfig('framework', ['test' => true]);
         $container->prependExtensionConfig('twig', ['paths' => [__DIR__.'/templates']]);
         $container->prependExtensionConfig('doctrine', [
             'dbal' => [

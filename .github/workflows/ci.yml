@@ -76,7 +76,7 @@ jobs:
       -   name: Checkout
           uses: actions/checkout@v4
 
-      -   name: Call Psalm Dagger Function
+      -   name: Call Infection Dagger Function
           uses: dagger/dagger-for-github@v7
           with:
             version: "latest"
