@@ -27,15 +27,20 @@
         "phpunit/phpunit": "^11.5.44",
         "psr/cache": "^1.0|^2.0|^3.0",
         "psr/simple-cache": ">=0.2.0,<4",
-        "symfony/browser-kit": ">=6.4,<9.0",
-        "symfony/config": ">=4.4,<9.0",
-        "symfony/css-selector": ">=6.4,<9.0",
-        "symfony/dependency-injection": ">=4.4,<9.0",
-        "symfony/framework-bundle": ">=6.4,<9.0",
-        "symfony/http-kernel": ">=5.4,<9.0",
-        "symfony/twig-bundle": ">=4.4,<9.0",
-        "symfony/var-dumper": ">=4.4,<9.0",
+        "symfony/browser-kit": "^7.4|^8.0",
+        "symfony/config": "^7.4|^8.0",
+        "symfony/css-selector": "^7.4|^8.0",
+        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/framework-bundle": "^7.4|^8.0",
+        "symfony/http-kernel": "^7.4|^8.0",
+        "symfony/twig-bundle": "^7.4|^8.0",
+        "symfony/var-dumper": "^7.4|^8.0",
         "twig/twig": "^3.3.2"
+    },
+    "conflict": {
+        "symfony/config": "<7.4",
+        "symfony/dependency-injection": "<7.4",
+        "symfony/http-kernel": "<7.4"
     },
     "autoload": {
         "psr-4": {

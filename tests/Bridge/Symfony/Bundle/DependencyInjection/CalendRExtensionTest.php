@@ -9,8 +9,8 @@ use CalendR\Bridge\Symfony\Bundle\DependencyInjection\Configuration;
 use CalendR\Calendar;
 use CalendR\DayOfWeek;
 use CalendR\Event\EventManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Config\Definition\Builder\EnumNodeDefinition;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -31,7 +31,17 @@ final class CalendRExtensionTest extends TestCase
         $this->assertTrue($container->hasAlias('calendr.event_manager'));
     }
 
-    public function testItLoads(): void
+    /**
+     * The first weekday can be given as a case of the enum (PHP config) or as its value (YAML config).
+     */
+    public static function provideFirstWeekdays(): iterable
+    {
+        yield 'enum case' => [DayOfWeek::FRIDAY];
+        yield 'enum value' => [5];
+    }
+
+    #[DataProvider('provideFirstWeekdays')]
+    public function testItLoads(DayOfWeek|int $firstWeekday): void
     {
         $containerBuilder = $this->createMock(ContainerBuilder::class);
         $definition = $this->createMock(Definition::class);
@@ -53,9 +63,7 @@ final class CalendRExtensionTest extends TestCase
             ->method('addMethodCall')
             ->with('setFirstWeekday', [DayOfWeek::FRIDAY]);
 
-        $symfonyHasEnum = method_exists(EnumNodeDefinition::class, 'enumFqcn');
-
-        $configs = ['calendr' => ['periods' => ['default_first_weekday' => $symfonyHasEnum ? DayOfWeek::FRIDAY : DayOfWeek::FRIDAY->value]]];
+        $configs = ['calendr' => ['periods' => ['default_first_weekday' => $firstWeekday]]];
 
         $extension = new CalendRExtension();
         $extension->load($configs, $containerBuilder);

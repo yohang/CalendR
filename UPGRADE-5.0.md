@@ -1,7 +1,7 @@
 UPGRADE FROM 4.x TO 5.0
 =======================
 
-PHP 8.3 is now required.
+PHP 8.3 is now required. The Symfony bundle requires Symfony 7.4 or newer.
 
 Events
 ------
