@@ -19,19 +19,14 @@ final class CalendRExtension extends Extension
         $configuration = $this->getConfiguration($configs, $container);
         \assert(null !== $configuration, 'The extension always has a configuration');
 
-        /** @var array{periods: array{default_first_weekday: DayOfWeek|int}} $config */
+        /** @var array{periods: array{default_first_weekday: DayOfWeek}} $config */
         $config = $this->processConfiguration($configuration, $configs);
 
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));
         $loader->load('services.php');
 
-        $defaultFirstWeekday = $config['periods']['default_first_weekday'];
-        if (!$defaultFirstWeekday instanceof DayOfWeek) {
-            $defaultFirstWeekday = DayOfWeek::from($defaultFirstWeekday); // @codeCoverageIgnore
-        }
-
         $container
             ->getDefinition(Calendar::class)
-            ->addMethodCall('setFirstWeekday', [$defaultFirstWeekday]);
+            ->addMethodCall('setFirstWeekday', [$config['periods']['default_first_weekday']]);
     }
 }

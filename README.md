@@ -223,7 +223,7 @@ $manager->addProvider('meetings', new DoctrineEventProvider($entityManager, Meet
 
 ## 🧩 Symfony & Twig Integration
 
-If you use Symfony, the bundle is automatically configured.
+If you use Symfony (7.4 or newer), the bundle is automatically configured.
 
 With Doctrine ORM, every entity that has the `#[AsEvent]` attribute is an event provider: nothing to register.
 Your own providers only have to implement `ProviderInterface` (they are autoconfigured with the `calendr.event_provider` tag).

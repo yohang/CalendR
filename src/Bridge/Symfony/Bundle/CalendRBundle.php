@@ -15,10 +15,7 @@ final class CalendRBundle extends Bundle
     #[\Override]
     public function build(ContainerBuilder $container): void
     {
-        // Kept for lowest supported Symfony versions
-        if (method_exists($container, 'registerForAutoconfiguration')) {
-            $container->registerForAutoconfiguration(ProviderInterface::class)->addTag(EventProviderPass::TAG);
-        }
+        $container->registerForAutoconfiguration(ProviderInterface::class)->addTag(EventProviderPass::TAG);
 
         $container->addCompilerPass(new EventProviderPass());
         $container->addCompilerPass(new DoctrineEventDiscoveryPass());

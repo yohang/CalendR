@@ -15,31 +15,16 @@ final class Configuration implements ConfigurationInterface
     {
         $treeBuilder = new TreeBuilder('calendr');
 
-        $enumNode = $treeBuilder
+        $treeBuilder
             ->getRootNode()
             ->children()
                 ->arrayNode('periods')
                     ->addDefaultsIfNotSet()
                     ->children()
-                        ->enumNode('default_first_weekday');
-
-        // EnumNodeDefinition::enumFqcn() is only available since Symfony 6.3
-        // @mago-expect analysis:unreachable-else-clause
-        if (method_exists($enumNode, 'enumFqcn')) {
-            $enumNode
-                ->enumFqcn(DayOfWeek::class)
-                ->defaultValue(DayOfWeek::MONDAY);
-        } else {
-            // @codeCoverageIgnoreStart
-            $enumNode
-                ->values(array_map(static fn (DayOfWeek $dayOfWeek) => $dayOfWeek->value, DayOfWeek::cases()))
-                ->defaultValue(DayOfWeek::MONDAY->value)
-                ->validate()
-                    ->ifNotInArray(array_map(static fn (DayOfWeek $d) => $d->value, DayOfWeek::cases()))
-                    ->thenInvalid('Day must be be between 0 (Sunday) and 6 (Saturday)')
-                ->end();
-            // @codeCoverageIgnoreEnd
-        }
+                        // A case of the enum, or its value: 0 (Sunday) to 6 (Saturday).
+                        ->enumNode('default_first_weekday')
+                            ->enumFqcn(DayOfWeek::class)
+                            ->defaultValue(DayOfWeek::MONDAY);
 
         return $treeBuilder;
     }

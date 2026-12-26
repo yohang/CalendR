@@ -17,11 +17,9 @@ final class CalendRBundleTest extends TestCase
 {
     public function testBuild(): void
     {
-        $hasAutoconfiguration = method_exists(new ContainerBuilder(), 'registerForAutoconfiguration');
-
         $container = $this
             ->getMockBuilder(ContainerBuilder::class)
-            ->onlyMethods(array_merge(['addCompilerPass'], $hasAutoconfiguration ? ['registerForAutoconfiguration'] : []))
+            ->onlyMethods(['addCompilerPass', 'registerForAutoconfiguration'])
             ->getMock();
 
         $passes = [];
@@ -34,11 +32,9 @@ final class CalendRBundleTest extends TestCase
                 return $container;
             });
 
-        if ($hasAutoconfiguration) {
-            $providerChildDefinition = $this->createMock(ChildDefinition::class);
-            $providerChildDefinition->expects($this->once())->method('addTag')->with('calendr.event_provider');
-            $container->expects($this->once())->method('registerForAutoconfiguration')->with(ProviderInterface::class)->willReturn($providerChildDefinition);
-        }
+        $providerChildDefinition = $this->createMock(ChildDefinition::class);
+        $providerChildDefinition->expects($this->once())->method('addTag')->with('calendr.event_provider');
+        $container->expects($this->once())->method('registerForAutoconfiguration')->with(ProviderInterface::class)->willReturn($providerChildDefinition);
 
         $bundle = new CalendRBundle();
         $bundle->build($container);

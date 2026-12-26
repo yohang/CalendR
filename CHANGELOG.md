@@ -32,6 +32,7 @@ See [UPGRADE-5.0.md](UPGRADE-5.0.md).
  * [BC break] Removed the `Bridge\Doctrine\ORM\EventRepository` trait
  * [BC break] Collections and providers accept and return `object` instead of `EventInterface`
  * [BC break] Dropped support for PHP < 8.3
+ * [BC break] Dropped support for Symfony < 7.4
 
 4.0.0
 -----
